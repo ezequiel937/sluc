@@ -1,0 +1,53 @@
+</main>
+</div><!-- .admin-layout -->
+
+<script>
+  // ── Toast ───────────────────────────────────────────────────────────────
+  function showToast(msg, type) {
+    const icons = { success: 'check_circle', error: 'error', info: 'info' };
+    const t = document.createElement('div');
+    t.className = 'toast toast-' + (type || 'success');
+    t.innerHTML = '<span class="material-symbols-outlined">' + (icons[type] || icons.success) + '</span>' + msg;
+    document.getElementById('toast-container').appendChild(t);
+    setTimeout(function() { t.remove(); }, 3500);
+  }
+
+  // ── AJAX helper ─────────────────────────────────────────────────────────
+  async function api(action, data, method) {
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    method = method || 'POST';
+    const opts = {
+      method:  method,
+      headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' }
+    };
+    if (method !== 'GET') {
+      opts.body = JSON.stringify(Object.assign({ action: action }, data || {}));
+    }
+    const url = method === 'GET'
+      ? (window.APP_URL + '/api/admin?action=' + action + (data ? '&' + new URLSearchParams(data).toString() : ''))
+      : (window.APP_URL + '/api/admin');
+    const resp = await fetch(url, opts);
+    return resp.json();
+  }
+
+  async function apiForm(action, formData) {
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    formData.append('action', action);
+    formData.append('_csrf', csrf);
+    const resp = await fetch(window.APP_URL + '/api/admin', { method: 'POST', body: formData });
+    return resp.json();
+  }
+
+  // ── Modal helpers ────────────────────────────────────────────────────────
+  function openModal(id)  { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  // Close modal on backdrop click
+  document.querySelectorAll('.modal-overlay').forEach(function(ov) {
+    ov.addEventListener('click', function(e) {
+      if (e.target === ov) ov.classList.remove('show');
+    });
+  });
+</script>
+</body>
+</html>

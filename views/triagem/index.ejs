@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triagem — Sluc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --surface: #fff;
+      --bg: #f0f4fc;
+      --outline: #dadce0;
+      --on-surface: #202124;
+      --on-surface-var: #5f6368;
+    }
+    body { font-family: 'Roboto', sans-serif; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Header */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 60px;
+      background: var(--primary); color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+    .header-brand .material-symbols-outlined { font-size: 24px; font-variation-settings: 'FILL' 1; }
+    .header-user { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+    .header-user a { color: rgba(255,255,255,.85); text-decoration: none; display: flex; align-items: center; gap: 4px; }
+    .header-user a:hover { color: #fff; }
+
+    /* Layout */
+    .content { flex: 1; display: flex; gap: 20px; padding: 24px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .col-form { flex: 0 0 340px; }
+    .col-confirm { flex: 1; display: flex; align-items: center; justify-content: center; }
+
+    /* Form card */
+    .card { background: var(--surface); border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.1); padding: 20px 24px; margin-bottom: 16px; }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--on-surface-var); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+    .card-title .material-symbols-outlined { font-size: 18px; font-variation-settings: 'FILL' 1; color: var(--primary); }
+
+    /* Service grid */
+    .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px,1fr)); gap: 10px; }
+    .sv-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 14px 8px; border-radius: 12px; border: 2px solid var(--outline);
+      background: var(--surface); cursor: pointer; transition: .15s;
+      font-family: 'Roboto', sans-serif;
+    }
+    .sv-btn:hover { border-color: var(--primary); background: #e8f0fe; }
+    .sv-btn.selected { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .sv-btn .material-symbols-outlined { font-size: 28px; font-variation-settings: 'FILL' 1; }
+    .sv-btn .sv-nome { font-size: 12px; font-weight: 500; text-align: center; }
+    .sv-btn .sv-sigla { font-size: 18px; font-weight: 700; }
+
+    /* Fields */
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--on-surface-var); margin-bottom: 5px; }
+    .form-group label .req { color: #d93025; margin-left: 2px; }
+    .form-control {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--outline);
+      border-radius: 8px; font-size: 14px; font-family: 'Roboto', sans-serif;
+      outline: none; transition: border .2s;
+    }
+    .form-control:focus { border-color: var(--primary); }
+
+    /* Priority */
+    .prio-btn-normal {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 10px; border: 2px solid var(--outline);
+      background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 500;
+      font-family: 'Roboto', sans-serif; transition: .15s; color: var(--on-surface);
+    }
+    .prio-btn-normal:hover { border-color: var(--primary); background: #e8f0fe; }
+    .prio-btn-normal.selected { border-color: #1a73e8; background: #e8f0fe; color: #1a73e8; }
+    .prio-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .prio-type-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 10px 6px; border-radius: 10px; border: 2px solid var(--outline);
+      background: var(--surface); cursor: pointer; font-size: 12px; font-weight: 500;
+      font-family: 'Roboto', sans-serif; transition: .15s; text-align: center;
+    }
+    .prio-type-btn:hover { border-color: var(--primary); background: #e8f0fe; }
+    .prio-type-btn.selected { color: #fff; }
+    .prio-type-btn .material-symbols-outlined { font-size: 22px; font-variation-settings: 'FILL' 1; }
+    .prio-peso-badge {
+      font-size: 10px; font-weight: 700; padding: 1px 6px;
+      border-radius: 10px; background: rgba(0,0,0,.12);
+    }
+
+    /* Submit */
+    .btn-submit {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: var(--primary); color: #fff;
+      font-size: 16px; font-weight: 600; font-family: 'Roboto', sans-serif;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: .2s; box-shadow: 0 2px 8px rgba(26,115,232,.3);
+    }
+    .btn-submit:hover { background: var(--primary-dark); }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-submit .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 1; }
+
+    /* Confirmation card */
+    .confirm-card {
+      background: var(--surface); border-radius: 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.12);
+      padding: 40px 48px; text-align: center; max-width: 380px; width: 100%;
+    }
+    .confirm-codigo {
+      font-size: 72px; font-weight: 900; color: var(--primary);
+      letter-spacing: 6px; line-height: 1;
+    }
+    .confirm-servico { font-size: 18px; color: var(--on-surface-var); margin: 8px 0 4px; }
+    .confirm-nome { font-size: 15px; color: var(--on-surface); font-weight: 500; margin-bottom: 4px; }
+    .confirm-pos { font-size: 13px; color: var(--on-surface-var); margin-bottom: 24px; }
+    .confirm-prio {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fffbeb; color: #b45309; border: 1px solid #fcd34d;
+      border-radius: 20px; padding: 4px 14px; font-size: 13px; font-weight: 500;
+      margin-bottom: 12px;
+    }
+    .confirm-prio .material-symbols-outlined { font-size: 16px; font-variation-settings: 'FILL' 1; }
+    .btn-nova {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 28px; border-radius: 24px; border: none;
+      background: var(--primary); color: #fff;
+      font-size: 15px; font-weight: 600; font-family: 'Roboto', sans-serif;
+      cursor: pointer; transition: .2s;
+    }
+    .btn-nova:hover { background: var(--primary-dark); }
+    .btn-nova .material-symbols-outlined { font-size: 18px; font-variation-settings: 'FILL' 1; }
+
+    .empty-confirm {
+      text-align: center; color: var(--on-surface-var);
+    }
+    .empty-confirm .material-symbols-outlined { font-size: 64px; display: block; margin-bottom: 12px; opacity: .3; }
+
+    @media (max-width: 700px) {
+      .content { flex-direction: column; }
+      .col-form { flex: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-brand">
+    <span class="material-symbols-outlined">how_to_reg</span>
+    Sluc — Triagem
+  </div>
+  <div class="header-user">
+    <span><%= e(user.nome) %></span>
+    <a href="<%= APP_URL %>/logout">
+      <span class="material-symbols-outlined">logout</span> Sair
+    </a>
+  </div>
+</header>
+
+<%
+  const nomeHab      = totemCfg.nome_habilitado    === '1';
+  const nomeObrig    = totemCfg.nome_obrigatorio   === '1';
+  const vozNomeHab   = painelCfg.voz_tipo && (painelCfg.voz_tipo === 'nome_e_guiche' || painelCfg.voz_tipo === 'nome');
+  const nomeRequired = nomeHab && nomeObrig || vozNomeHab;
+  const prioGlobal   = totemCfg.prioridade_habilitada !== '0';
+%>
+
+<div class="content">
+
+  <!-- Left: form -->
+  <div class="col-form">
+
+    <!-- Service selection -->
+    <div class="card">
+      <div class="card-title">
+        <span class="material-symbols-outlined">category</span>
+        Selecionar Serviço
+      </div>
+      <div class="sv-grid" id="sv-grid">
+        <% servicos.forEach(function(sv) { %>
+        <button type="button" class="sv-btn" data-id="<%= sv.id %>"
+          data-nome="<%= e(sv.nome) %>" data-prio="<%= sv.prioridade_habilitada %>"
+          style="--sv-cor:<%= e(sv.cor || '#1a73e8') %>"
+          onclick="selecionarServico(this)">
+          <span class="material-symbols-outlined" style="color:<%= e(sv.cor || '#1a73e8') %>"><%= e(sv.icone || 'queue') %></span>
+          <span class="sv-sigla" style="color:<%= e(sv.cor || '#1a73e8') %>"><%= e(sv.sigla) %></span>
+          <span class="sv-nome"><%= e(sv.nome) %></span>
+        </button>
+        <% }); %>
+      </div>
+    </div>
+
+    <!-- Patient data -->
+    <% if (nomeHab || vozNomeHab) { %>
+    <div class="card">
+      <div class="card-title">
+        <span class="material-symbols-outlined">person</span>
+        Dados do Paciente / Cliente
+      </div>
+      <div class="form-group">
+        <label>
+          Nome
+          <% if (nomeRequired) { %><span class="req">*</span><% } %>
+          <% if (!nomeRequired) { %><span style="font-weight:400;color:#aaa;"> (opcional)</span><% } %>
+        </label>
+        <input type="text" class="form-control" id="campo-nome"
+          placeholder="Nome completo"
+          <%= nomeRequired ? 'required' : '' %> maxlength="120">
+      </div>
+      <div class="form-group">
+        <label>Documento <span style="font-weight:400;color:#aaa;">(opcional)</span></label>
+        <input type="text" class="form-control" id="campo-doc"
+          placeholder="CPF, RG, prontuário..." maxlength="30">
+      </div>
+    </div>
+    <% } else { %>
+    <!-- Docs always optional but collapsible -->
+    <div class="card">
+      <div class="card-title">
+        <span class="material-symbols-outlined">person</span>
+        Dados do Paciente <span style="font-weight:400;color:#aaa;font-size:12px;text-transform:none;letter-spacing:0;margin-left:4px;">(opcional)</span>
+      </div>
+      <div class="form-group">
+        <label>Nome <span style="font-weight:400;color:#aaa;">(opcional)</span></label>
+        <input type="text" class="form-control" id="campo-nome" placeholder="Nome completo" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label>Documento <span style="font-weight:400;color:#aaa;">(opcional)</span></label>
+        <input type="text" class="form-control" id="campo-doc" placeholder="CPF, RG, prontuário..." maxlength="30">
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Priority -->
+    <div class="card" id="prio-card" style="display:none;">
+      <div class="card-title">
+        <span class="material-symbols-outlined">low_priority</span>
+        Tipo de Atendimento
+      </div>
+      <button type="button" class="prio-btn-normal selected" id="btn-normal" onclick="selecionarTipo('normal', null)">
+        <span class="material-symbols-outlined" style="font-size:18px;font-variation-settings:'FILL' 1;">person</span>
+        Normal
+      </button>
+      <% if (prioridades && prioridades.length) { %>
+      <div class="prio-type-grid" id="prio-types-grid">
+        <% prioridades.forEach(function(p) { %>
+        <button type="button" class="prio-type-btn" id="prio-<%= p.id %>"
+          data-id="<%= p.id %>" data-cor="<%= e(p.cor) %>"
+          onclick="selecionarTipo('prioridade', <%= p.id %>)">
+          <span class="material-symbols-outlined" style="color:<%= e(p.cor) %>"><%= e(p.icone) %></span>
+          <span><%= e(p.nome) %></span>
+          <span class="prio-peso-badge" style="background:<%= e(p.cor) %>20;color:<%= e(p.cor) %>">Peso <%= p.peso %></span>
+        </button>
+        <% }); %>
+      </div>
+      <% } %>
+    </div>
+
+    <!-- Submit -->
+    <button class="btn-submit" id="btn-gerar" onclick="gerarSenha()" disabled>
+      <span class="material-symbols-outlined">confirmation_number</span>
+      Gerar Senha
+    </button>
+  </div>
+
+  <!-- Right: confirmation -->
+  <div class="col-confirm">
+    <div id="confirm-wrap">
+      <div class="empty-confirm">
+        <span class="material-symbols-outlined">confirmation_number</span>
+        <p>A senha gerada aparecerá aqui</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const APP_URL      = '<%= APP_URL %>';
+  const CSRF         = '<%= csrf %>';
+  const NOME_REQUIRED = <%= nomeRequired ? 'true' : 'false' %>;
+
+  let servicoAtual    = null;
+  let tipoAtual       = 'normal';
+  let prioridadeAtual = null;
+
+  function selecionarServico(btn) {
+    document.querySelectorAll('.sv-btn').forEach(function(b) { b.classList.remove('selected'); });
+    btn.classList.add('selected');
+    servicoAtual = { id: btn.dataset.id, nome: btn.dataset.nome, prio: btn.dataset.prio === '1' };
+
+    const prioCard = document.getElementById('prio-card');
+    if (servicoAtual.prio) {
+      prioCard.style.display = '';
+    } else {
+      prioCard.style.display = 'none';
+      selecionarTipo('normal', null);
+    }
+    validarForm();
+  }
+
+  function selecionarTipo(tipo, prioId) {
+    tipoAtual       = tipo;
+    prioridadeAtual = prioId || null;
+
+    // Normal button
+    const btnNormal = document.getElementById('btn-normal');
+    if (tipo === 'normal') {
+      btnNormal.classList.add('selected');
+    } else {
+      btnNormal.classList.remove('selected');
+    }
+
+    // Priority type buttons
+    document.querySelectorAll('.prio-type-btn').forEach(function(btn) {
+      const cor = btn.dataset.cor || '#f59e0b';
+      if (tipo === 'prioridade' && parseInt(btn.dataset.id) === prioId) {
+        btn.classList.add('selected');
+        btn.style.background   = cor;
+        btn.style.borderColor  = cor;
+        btn.style.color        = '#fff';
+        btn.querySelector('.material-symbols-outlined').style.color = '#fff';
+      } else {
+        btn.classList.remove('selected');
+        btn.style.background  = '';
+        btn.style.borderColor = '';
+        btn.style.color       = '';
+        btn.querySelector('.material-symbols-outlined').style.color = cor;
+      }
+    });
+  }
+
+  function validarForm() {
+    const nomeOk = !NOME_REQUIRED || (document.getElementById('campo-nome').value.trim().length > 0);
+    document.getElementById('btn-gerar').disabled = !servicoAtual || !nomeOk;
+  }
+
+  document.getElementById('campo-nome').addEventListener('input', validarForm);
+
+  async function gerarSenha() {
+    if (!servicoAtual) return;
+    const nome = document.getElementById('campo-nome').value.trim();
+    const doc  = document.getElementById('campo-doc').value.trim();
+
+    if (NOME_REQUIRED && !nome) {
+      document.getElementById('campo-nome').focus();
+      return;
+    }
+
+    document.getElementById('btn-gerar').disabled = true;
+    try {
+      const resp = await fetch(APP_URL + '/api/senhas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+        body: JSON.stringify({
+          servico_id:    servicoAtual.id,
+          tipo:          tipoAtual,
+          prioridade_id: prioridadeAtual,
+          nome_paciente: nome || null,
+          documento:     doc  || null,
+          _csrf:         CSRF
+        })
+      });
+      const data = await resp.json();
+      if (!data.ok) { alert(data.erro || 'Erro ao gerar senha.'); document.getElementById('btn-gerar').disabled = false; return; }
+
+      mostrarConfirmacao(data, nome, doc);
+      limparForm();
+    } catch(e) {
+      alert('Erro de comunicação.');
+      document.getElementById('btn-gerar').disabled = false;
+    }
+  }
+
+  const PRIORIDADES_MAP = <%- JSON.stringify(
+    prioridades.reduce(function(m, p) { m[p.id] = p; return m; }, {})
+  ) %>;
+
+  function mostrarConfirmacao(data, nome, doc) {
+    const wrap = document.getElementById('confirm-wrap');
+    let prioHtml = '';
+    if (tipoAtual === 'prioridade' && prioridadeAtual && PRIORIDADES_MAP[prioridadeAtual]) {
+      const p = PRIORIDADES_MAP[prioridadeAtual];
+      prioHtml = '<div class="confirm-prio" style="background:' + p.cor + '20;color:' + p.cor + ';border-color:' + p.cor + '40;">' +
+        '<span class="material-symbols-outlined" style="font-size:16px;font-variation-settings:\'FILL\' 1;">' + p.icone + '</span>' +
+        p.nome + ' <span style="opacity:.6;font-size:11px;">· Peso ' + p.peso + '</span>' +
+      '</div>';
+    } else if (tipoAtual === 'prioridade') {
+      prioHtml = '<div class="confirm-prio"><span class="material-symbols-outlined">priority_high</span>Atendimento Prioritário</div>';
+    }
+    const nomeHtml = nome
+      ? '<div class="confirm-nome">' + escHtml(nome) + (doc ? ' &nbsp;·&nbsp; <span style="color:#888;">' + escHtml(doc) + '</span>' : '') + '</div>'
+      : (doc ? '<div class="confirm-nome" style="color:#888;">' + escHtml(doc) + '</div>' : '');
+
+    wrap.innerHTML =
+      '<div class="confirm-card">' +
+        '<div style="font-size:13px;color:#5f6368;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Senha gerada</div>' +
+        prioHtml +
+        '<div class="confirm-codigo">' + escHtml(data.codigo) + '</div>' +
+        '<div class="confirm-servico">' + escHtml(servicoAtual.nome) + '</div>' +
+        nomeHtml +
+        '<div class="confirm-pos">Posição na fila: <strong>' + (data.posicao || 1) + 'º</strong>' +
+          (data.tempo_min ? ' &nbsp;·&nbsp; ~' + data.tempo_min + ' min' : '') + '</div>' +
+        '<button class="btn-nova" onclick="novaTriagem()">' +
+          '<span class="material-symbols-outlined">add_circle</span>Nova senha' +
+        '</button>' +
+      '</div>';
+  }
+
+  function novaTriagem() {
+    document.getElementById('confirm-wrap').innerHTML =
+      '<div class="empty-confirm">' +
+        '<span class="material-symbols-outlined">confirmation_number</span>' +
+        '<p>A senha gerada aparecerá aqui</p>' +
+      '</div>';
+  }
+
+  function limparForm() {
+    document.querySelectorAll('.sv-btn').forEach(function(b) { b.classList.remove('selected'); });
+    servicoAtual    = null;
+    tipoAtual       = 'normal';
+    prioridadeAtual = null;
+    document.getElementById('campo-nome').value = '';
+    document.getElementById('campo-doc').value  = '';
+    document.getElementById('prio-card').style.display = 'none';
+    selecionarTipo('normal', null);
+    document.getElementById('btn-gerar').disabled = true;
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>

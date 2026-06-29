@@ -1,0 +1,272 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Guichês / Salas', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">meeting_room</span>Guichês / Salas</h1>
+  </div>
+  <button class="btn btn-primary" onclick="abrirModal()"><span class="material-symbols-outlined">add</span>Novo Posto</button>
+</div>
+
+<div class="page-body">
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tipo</th><th>Nº</th><th>Nome completo</th><th>Sigla</th><th>Status</th><th>Ordem</th><th>Ações</th></tr></thead>
+        <tbody>
+          <% guiches.forEach(function(g) { %>
+          <tr id="row-g-<%= g.id %>">
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span class="material-symbols-outlined" style="font-size:18px;color:var(--primary);font-variation-settings:'FILL' 1;"><%= TIPO_ICONS[g.tipo] || 'desk' %></span>
+                <%= e(g.tipo) %>
+              </span>
+            </td>
+            <td><strong style="font-size:18px;color:var(--primary);"><%- e(String(g.numero)) %></strong></td>
+            <td><strong><%= e(g.nome) %></strong></td>
+            <td><code><%= e(g.sigla || '—') %></code></td>
+            <td><%- g.ativo ? '<span class="badge badge-success">Ativo</span>' : '<span class="badge badge-neutral">Inativo</span>' %></td>
+            <td><%= g.ordem %></td>
+            <td>
+              <button class="btn btn-secondary btn-sm btn-icon" onclick='editarGuiche(<%- JSON.stringify(g) %>)'>
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="excluirGuiche(<%= g.id %>, '<%= e(g.nome) %>')">
+                <span class="material-symbols-outlined">block</span>
+              </button>
+            </td>
+          </tr>
+          <% }); %>
+          <% if (!guiches.length) { %>
+          <tr><td colspan="7" style="text-align:center;color:#aaa;padding:24px;">Nenhum posto cadastrado. <a href="#" onclick="abrirModal()">Adicionar primeiro</a>.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-guiche">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-titulo">Novo Posto de Atendimento</span>
+      <button class="modal-close" onclick="closeModal('modal-guiche')"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form id="form-guiche" onsubmit="salvarGuiche(event)">
+      <input type="hidden" id="g-id">
+      <div class="form-grid">
+
+        <!-- Tipo -->
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Tipo de posto *</label>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:4px;" id="tipo-grid">
+            <% TIPOS_PREDEFINIDOS.forEach(function(t) { %>
+            <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:2px solid #e0e0e0;border-radius:10px;cursor:pointer;transition:.15s;" class="tipo-card" data-tipo="<%= e(t.nome) %>">
+              <input type="radio" name="tipo-radio" value="<%= e(t.nome) %>" style="display:none;" onchange="onTipoChange('<%= e(t.nome) %>')">
+              <span class="material-symbols-outlined" style="font-size:20px;color:#5f6368;font-variation-settings:'FILL' 1;"><%= t.icone %></span>
+              <span style="font-size:13px;font-weight:500;"><%= e(t.nome) %></span>
+            </label>
+            <% }) %>
+            <!-- Personalizado -->
+            <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:2px solid #e0e0e0;border-radius:10px;cursor:pointer;transition:.15s;" class="tipo-card" data-tipo="__custom__">
+              <input type="radio" name="tipo-radio" value="__custom__" style="display:none;" onchange="onTipoChange('__custom__')">
+              <span class="material-symbols-outlined" style="font-size:20px;color:#5f6368;font-variation-settings:'FILL' 1;">add_circle</span>
+              <span style="font-size:13px;font-weight:500;">Outro</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Nome personalizado (hidden by default) -->
+        <div class="form-group" style="grid-column:1/-1;display:none;" id="tipo-custom-wrap">
+          <label>Nome do tipo *</label>
+          <input type="text" class="form-control" id="g-tipo-custom" maxlength="50" placeholder="ex: Caixa, Cabine, Consultório...">
+        </div>
+
+        <!-- Número -->
+        <div class="form-group">
+          <label>Número *</label>
+          <input type="number" class="form-control" id="g-numero" required min="1" max="99" placeholder="1" oninput="atualizarNome()">
+        </div>
+
+        <!-- Preview do nome -->
+        <div class="form-group">
+          <label>Nome gerado</label>
+          <input type="text" class="form-control" id="g-nome-preview" readonly style="background:#f5f5f5;color:#888;" placeholder="Selecione tipo e número">
+        </div>
+
+        <!-- Sigla -->
+        <div class="form-group">
+          <label>Sigla (exibição)</label>
+          <input type="text" class="form-control" id="g-sigla" maxlength="20" placeholder="ex: G1, S2">
+        </div>
+
+        <!-- Ordem -->
+        <div class="form-group">
+          <label>Ordem</label>
+          <input type="number" class="form-control" id="g-ordem" value="0" min="0">
+        </div>
+
+        <!-- Ativo -->
+        <div class="form-group" style="align-self:end;grid-column:1/-1;">
+          <label class="form-check">
+            <input type="checkbox" id="g-ativo" checked> Ativo (disponível para atendentes selecionarem)
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-guiche')">Cancelar</button>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+
+  const TIPO_ICONS = <%- JSON.stringify(TIPO_ICONS) %>;
+
+  let tipoSelecionado = '';
+
+  function onTipoChange(tipo) {
+    tipoSelecionado = tipo;
+    // Highlight selected card
+    document.querySelectorAll('.tipo-card').forEach(function(card) {
+      const sel = card.dataset.tipo === tipo;
+      card.style.borderColor = sel ? '#1a73e8' : '#e0e0e0';
+      card.style.background  = sel ? '#e8f0fe' : '#fff';
+      const icon = card.querySelector('.material-symbols-outlined');
+      if (icon) icon.style.color = sel ? '#1a73e8' : '#5f6368';
+    });
+    // Show custom input
+    const customWrap = document.getElementById('tipo-custom-wrap');
+    if (tipo === '__custom__') {
+      customWrap.style.display = '';
+      document.getElementById('g-tipo-custom').focus();
+    } else {
+      customWrap.style.display = 'none';
+    }
+    atualizarNome();
+  }
+
+  function getTipoAtual() {
+    if (tipoSelecionado === '__custom__') {
+      return (document.getElementById('g-tipo-custom').value || '').trim();
+    }
+    return tipoSelecionado;
+  }
+
+  function atualizarNome() {
+    const tipo   = getTipoAtual();
+    const numero = document.getElementById('g-numero').value;
+    const preview = document.getElementById('g-nome-preview');
+    if (tipo && numero) {
+      preview.value = tipo + ' ' + numero;
+    } else {
+      preview.value = '';
+    }
+    // Auto-fill sigla
+    const siglaEl = document.getElementById('g-sigla');
+    if (tipo && numero && !siglaEl.dataset.manual) {
+      const prefix = tipo.substring(0, 1).toUpperCase();
+      siglaEl.value = prefix + numero;
+    }
+  }
+
+  document.getElementById('g-sigla').addEventListener('input', function() {
+    this.dataset.manual = 'true';
+  });
+
+  document.getElementById('g-tipo-custom').addEventListener('input', atualizarNome);
+
+  function abrirModal() {
+    document.getElementById('modal-titulo').textContent = 'Novo Posto de Atendimento';
+    document.getElementById('g-id').value      = '';
+    document.getElementById('g-numero').value  = '';
+    document.getElementById('g-sigla').value   = '';
+    document.getElementById('g-sigla').dataset.manual = '';
+    document.getElementById('g-ordem').value   = '0';
+    document.getElementById('g-ativo').checked = true;
+    document.getElementById('g-nome-preview').value = '';
+    document.getElementById('tipo-custom-wrap').style.display = 'none';
+    document.getElementById('g-tipo-custom').value = '';
+    tipoSelecionado = '';
+    document.querySelectorAll('.tipo-card').forEach(function(c) {
+      c.style.borderColor = '#e0e0e0'; c.style.background = '#fff';
+      const icon = c.querySelector('.material-symbols-outlined');
+      if (icon) icon.style.color = '#5f6368';
+    });
+    document.querySelectorAll('input[name="tipo-radio"]').forEach(function(r) { r.checked = false; });
+    openModal('modal-guiche');
+  }
+
+  function editarGuiche(g) {
+    document.getElementById('modal-titulo').textContent = 'Editar Posto';
+    document.getElementById('g-id').value      = g.id;
+    document.getElementById('g-numero').value  = g.numero;
+    document.getElementById('g-nome-preview').value = g.nome;
+    document.getElementById('g-sigla').value   = g.sigla || '';
+    document.getElementById('g-sigla').dataset.manual = g.sigla ? 'true' : '';
+    document.getElementById('g-ordem').value   = g.ordem || 0;
+    document.getElementById('g-ativo').checked = g.ativo == 1;
+
+    // Set tipo
+    const tipoCards = document.querySelectorAll('.tipo-card');
+    const presetCard = Array.from(tipoCards).find(function(c) { return c.dataset.tipo === g.tipo; });
+    if (presetCard) {
+      tipoSelecionado = g.tipo;
+      const radio = presetCard.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+      onTipoChange(g.tipo);
+    } else {
+      tipoSelecionado = '__custom__';
+      const customCard = document.querySelector('.tipo-card[data-tipo="__custom__"]');
+      if (customCard) {
+        const radio = customCard.querySelector('input[type="radio"]');
+        if (radio) radio.checked = true;
+        onTipoChange('__custom__');
+      }
+      document.getElementById('g-tipo-custom').value = g.tipo;
+    }
+    openModal('modal-guiche');
+  }
+
+  async function salvarGuiche(e) {
+    e.preventDefault();
+    const tipo = getTipoAtual();
+    if (!tipo) { showToast('Selecione o tipo do posto.', 'error'); return; }
+    const numero = document.getElementById('g-numero').value;
+    if (!numero) { showToast('Informe o número.', 'error'); return; }
+    const nome = tipo + ' ' + numero;
+
+    const data = await api('guiche_salvar', {
+      id:     document.getElementById('g-id').value,
+      tipo:   tipo,
+      numero: numero,
+      nome:   nome,
+      sigla:  document.getElementById('g-sigla').value,
+      ordem:  document.getElementById('g-ordem').value,
+      ativo:  document.getElementById('g-ativo').checked ? '1' : '0'
+    });
+    if (data.ok) {
+      showToast('Posto salvo!', 'success');
+      closeModal('modal-guiche');
+      setTimeout(function() { location.reload(); }, 800);
+    } else {
+      showToast(data.erro || 'Erro ao salvar.', 'error');
+    }
+  }
+
+  async function excluirGuiche(id, nome) {
+    if (!confirm('Desativar "' + nome + '"?')) return;
+    const data = await api('guiche_excluir', { id: id });
+    if (data.ok) {
+      const row = document.getElementById('row-g-' + id);
+      if (row) row.remove();
+      showToast('Posto desativado.', 'success');
+    } else {
+      showToast(data.erro || 'Erro.', 'error');
+    }
+  }
+</script>
+
+<%- include('../layouts/admin-footer') %>

@@ -1,0 +1,267 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Config. do Painel', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">tv</span>Configuração do Painel TV</h1>
+  </div>
+  <a href="<%= APP_URL %>/painel" class="btn btn-secondary" target="_blank"><span class="material-symbols-outlined">open_in_new</span>Abrir Painel</a>
+</div>
+
+<div class="page-body">
+  <form id="form-painel" onsubmit="salvarPainel(event)" enctype="multipart/form-data">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- Identidade -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">business</span>Identidade</div></div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Nome da empresa</label>
+            <input type="text" class="form-control" name="empresa_nome" value="<%= e(cfg.empresa_nome || 'Sluc') %>">
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Logo (PNG/JPG)</label>
+            <input type="file" class="form-control" name="logo" accept="image/*">
+            <% if (cfg.logo_path) { %>
+            <div style="margin-top:8px;">
+              <img src="/uploads/<%= e(cfg.logo_path) %>" alt="Logo atual" style="max-height:48px;border-radius:8px;">
+              <span style="font-size:12px;color:#5f6368;margin-left:8px;">Logo atual</span>
+            </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cores -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">palette</span>Cores</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Cor primária</label>
+            <input type="color" class="form-control" name="cor_primaria" value="<%= e(cfg.cor_primaria || '#1a73e8') %>">
+          </div>
+          <div class="form-group">
+            <label>Cor secundária</label>
+            <input type="color" class="form-control" name="cor_secundaria" value="<%= e(cfg.cor_secundaria || '#fbbc04') %>">
+          </div>
+          <div class="form-group">
+            <label>Cor de fundo</label>
+            <input type="color" class="form-control" name="cor_fundo" value="<%= e(cfg.cor_fundo || '#0d1117') %>">
+          </div>
+          <div class="form-group">
+            <label>Cor do texto</label>
+            <input type="color" class="form-control" name="cor_texto" value="<%= e(cfg.cor_texto || '#ffffff') %>">
+          </div>
+        </div>
+      </div>
+
+      <!-- Mídia -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">play_circle</span>Mídia de Fundo</div></div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Tipo de mídia</label>
+            <select class="form-control" name="media_tipo" id="media-tipo" onchange="toggleMidia(this.value)">
+              <option value="nenhum"  <%= cfg.media_tipo === 'nenhum'  ? 'selected' : '' %>>Nenhum (cor sólida)</option>
+              <option value="youtube" <%= cfg.media_tipo === 'youtube' ? 'selected' : '' %>>YouTube</option>
+              <option value="video"   <%= cfg.media_tipo === 'video'   ? 'selected' : '' %>>Vídeo (upload)</option>
+              <option value="imagem"  <%= cfg.media_tipo === 'imagem'  ? 'selected' : '' %>>Imagem (upload)</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column:1/-1;" id="media-url-wrap">
+            <label id="media-url-label">URL do YouTube</label>
+            <input type="text" class="form-control" name="media_url" id="media-url" value="<%= e(cfg.media_url || '') %>" placeholder="https://www.youtube.com/watch?v=...">
+          </div>
+        </div>
+      </div>
+
+      <!-- Chamada e Som -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">volume_up</span>Chamada e Som</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Duração do destaque (segundos)</label>
+            <input type="number" class="form-control" name="duracao_chamada_seg" value="<%= e(cfg.duracao_chamada_seg || '8') %>" min="3" max="30">
+          </div>
+          <div class="form-group">
+            <label>Máximo no histórico</label>
+            <input type="number" class="form-control" name="max_historico" value="<%= e(cfg.max_historico || '10') %>" min="3" max="30">
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="som_habilitado" value="1" <%= cfg.som_habilitado === '1' ? 'checked' : '' %>> Som de chamada habilitado
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="fura_fila_habilitado" value="1" <%= cfg.fura_fila_habilitado === '1' ? 'checked' : '' %>> Fura-fila habilitado (atendente pode chamar senha fora de ordem)
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Voz TTS -->
+      <div class="card" style="grid-column:1/-1;">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">record_voice_over</span>Voz (TTS — Text to Speech)</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="voz_habilitada" value="1" id="voz-hab" <%= cfg.voz_habilitada === '1' ? 'checked' : '' %>>
+              Voz habilitada
+            </label>
+          </div>
+          <div class="form-group">
+            <label>O que anunciar</label>
+            <select class="form-control" name="voz_tipo">
+              <option value="codigo_e_guiche" <%= cfg.voz_tipo === 'codigo_e_guiche' ? 'selected' : '' %>>Código + Guichê (padrão)</option>
+              <option value="nome_e_guiche"   <%= cfg.voz_tipo === 'nome_e_guiche'   ? 'selected' : '' %>>Nome + Guichê</option>
+              <option value="nome"            <%= cfg.voz_tipo === 'nome'            ? 'selected' : '' %>>Apenas nome</option>
+              <option value="guiche"          <%= cfg.voz_tipo === 'guiche'          ? 'selected' : '' %>>Apenas guichê</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Velocidade da voz <span id="vel-label" style="font-weight:600;color:#1a73e8;"></span></label>
+            <input type="range" min="0.5" max="2" step="0.1" name="voz_velocidade" id="voz-vel"
+              value="<%= e(cfg.voz_velocidade || '1.0') %>" style="width:100%;"
+              oninput="document.getElementById('vel-label').textContent = parseFloat(this.value).toFixed(1) + 'x'">
+          </div>
+          <div class="form-group">
+            <label>Idioma da voz</label>
+            <select class="form-control" name="voz_lingua" id="voz-lingua" onchange="carregarVozes()">
+              <option value="pt-BR" selected>Português (Brasil)</option>
+              <option value="pt-PT">Português (Portugal)</option>
+            </select>
+          </div>
+
+          <!-- Voice picker -->
+          <div class="form-group" style="grid-column:1/-1;">
+            <input type="hidden" name="voz_nome" id="voz-nome-input" value="<%= e(cfg.voz_nome || '') %>">
+            <label>Voz disponível no navegador</label>
+            <p style="font-size:12px;color:#888;margin-bottom:8px;">As vozes dependem do sistema operacional. Clique em uma para ouvir uma prévia.</p>
+            <div id="vozes-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:220px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:10px;padding:10px;">
+              <p style="color:#aaa;font-size:13px;grid-column:1/-1;text-align:center;padding:16px 0;">Carregando vozes...</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="testarVoz()">
+              <span class="material-symbols-outlined" style="font-size:16px;">play_circle</span> Testar voz selecionada
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px;">
+      <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Salvar Configurações</button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .voz-card:hover:not(.voz-sel) { background: #e8f0fe !important; border-color: #aecbfa !important; }
+</style>
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+
+  function toggleMidia(tipo) {
+    const wrap  = document.getElementById('media-url-wrap');
+    const label = document.getElementById('media-url-label');
+    const input = document.getElementById('media-url');
+    if (tipo === 'nenhum') {
+      wrap.style.display = 'none';
+    } else {
+      wrap.style.display = '';
+      if (tipo === 'youtube')     { label.textContent = 'URL do YouTube'; input.placeholder = 'https://youtube.com/watch?v=...'; }
+      else if (tipo === 'video')  { label.textContent = 'URL do vídeo (.mp4)'; input.placeholder = 'https://...'; }
+      else if (tipo === 'imagem') { label.textContent = 'URL da imagem'; input.placeholder = 'https://...'; }
+    }
+  }
+  toggleMidia('<%= cfg.media_tipo || "nenhum" %>');
+
+  // ── Velocidade label init
+  (function() {
+    const vel = document.getElementById('voz-vel');
+    if (vel) document.getElementById('vel-label').textContent = parseFloat(vel.value).toFixed(1) + 'x';
+  })();
+
+  // ── Voice picker
+  let vozSelecionada = '<%= e(cfg.voz_nome || "") %>';
+
+  function carregarVozes() {
+    const lingua = document.getElementById('voz-lingua').value;
+    const vozes  = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+    const grid   = document.getElementById('vozes-grid');
+
+    // Filter by language prefix, fallback to all if none match; limit to 6
+    let filtradas = vozes.filter(function(v) { return v.lang.startsWith(lingua.split('-')[0]); });
+    if (!filtradas.length) filtradas = vozes;
+    filtradas = filtradas.slice(0, 6);
+
+    if (!filtradas.length) {
+      grid.innerHTML = '<p style="color:#aaa;font-size:13px;grid-column:1/-1;text-align:center;padding:16px 0;">Nenhuma voz encontrada. Abra o Painel TV e ative o áudio primeiro.</p>';
+      return;
+    }
+
+    // Add "Padrão do sistema" option
+    const opcoes = [{ name: '', lang: '', localService: false, default: true }].concat(filtradas);
+
+    grid.innerHTML = opcoes.map(function(v) {
+      const nome    = v.name || '— Padrão do sistema —';
+      const lang    = v.lang || '';
+      const sel     = (vozSelecionada === v.name);
+      const bg      = sel ? '#1a73e8' : '#f8f9fa';
+      const cor     = sel ? '#fff'    : '#202124';
+      const corSub  = sel ? 'rgba(255,255,255,.7)' : '#5f6368';
+      const borda   = sel ? '#1a73e8' : '#e0e0e0';
+      const vname   = (v.name || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+      return '<button type="button" class="voz-card' + (sel ? ' voz-sel' : '') + '" data-vname="' + vname + '" onclick="selecionarVoz(this.dataset.vname)" ' +
+        'style="display:flex;flex-direction:column;align-items:flex-start;padding:10px 12px;border-radius:10px;border:2px solid ' + borda + ';background:' + bg + ';cursor:pointer;text-align:left;transition:.15s;font-family:Roboto,sans-serif;">' +
+        '<span style="font-size:13px;font-weight:600;color:' + cor + ';">' + nome + '</span>' +
+        (lang ? '<span style="font-size:11px;color:' + corSub + ';">' + lang + '</span>' : '') +
+        '</button>';
+    }).join('');
+  }
+
+  function selecionarVoz(nome) {
+    vozSelecionada = nome;
+    document.getElementById('voz-nome-input').value = nome;
+    carregarVozes();
+  }
+
+  function testarVoz() {
+    if (!window.speechSynthesis) { alert('Este navegador não suporta síntese de voz.'); return; }
+    window.speechSynthesis.cancel();
+    const vel  = parseFloat(document.getElementById('voz-vel').value) || 1.0;
+    const lang = document.getElementById('voz-lingua').value;
+    const u    = new SpeechSynthesisUtterance('Senha A zero zero um, Guichê um');
+    u.lang  = lang;
+    u.rate  = vel;
+    if (vozSelecionada) {
+      const v = window.speechSynthesis.getVoices().find(function(x) { return x.name === vozSelecionada; });
+      if (v) u.voice = v;
+    }
+    setTimeout(function() { window.speechSynthesis.speak(u); }, 150);
+  }
+
+  // Load voices when available (Chrome loads asynchronously)
+  if (window.speechSynthesis) {
+    if (window.speechSynthesis.getVoices().length) {
+      carregarVozes();
+    } else {
+      window.speechSynthesis.onvoiceschanged = carregarVozes;
+    }
+  }
+
+  async function salvarPainel(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    // Checkboxes not checked won't be in FormData — fix
+    ['som_habilitado','voz_habilitada','fura_fila_habilitado'].forEach(function(n) {
+      if (!fd.has(n)) fd.set(n, '0');
+      else fd.set(n, '1');
+    });
+    const data = await apiForm('painel_config_salvar', fd);
+    if (data.ok) showToast('Configurações salvas!', 'success');
+    else showToast(data.erro || 'Erro ao salvar.', 'error');
+  }
+</script>
+
+<%- include('../layouts/admin-footer') %>

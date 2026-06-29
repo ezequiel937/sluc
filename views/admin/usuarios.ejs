@@ -1,0 +1,196 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Usuários', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">group</span>Usuários</h1>
+  </div>
+  <button class="btn btn-primary" onclick="abrirModal()"><span class="material-symbols-outlined">person_add</span>Novo Usuário</button>
+</div>
+
+<div class="page-body">
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Fura-fila</th><th>Status</th><th>Criado em</th><th>Ações</th></tr></thead>
+        <tbody>
+          <% usuarios.forEach(function(u) { %>
+          <tr id="row-u-<%= u.id %>">
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;">
+                  <%= e(u.nome.charAt(0).toUpperCase()) %>
+                </div>
+                <%= e(u.nome) %>
+              </div>
+            </td>
+            <td><code><%= e(u.login) %></code></td>
+            <td>
+              <% if (u.perfil === 'admin') { %>
+              <span class="badge badge-error">Admin</span>
+              <% } else if (u.perfil === 'gerente') { %>
+              <span class="badge badge-warning">Gerente</span>
+              <% } else if (u.perfil === 'triagem') { %>
+              <span class="badge badge-neutral" style="background:#7c3aed;color:#fff;">Triagem</span>
+              <% } else { %>
+              <span class="badge badge-info">Atendente</span>
+              <% } %>
+            </td>
+            <td>
+              <% if (u.perfil === 'admin' || u.perfil === 'gerente') { %>
+              <span class="badge badge-info" title="Sempre habilitado para admin/gerente">Sempre</span>
+              <% } else { %>
+              <%- u.fura_fila ? '<span class="badge badge-success">Sim</span>' : '<span class="badge badge-neutral">Não</span>' %>
+              <% } %>
+            </td>
+            <td><%- u.ativo ? '<span class="badge badge-success">Ativo</span>' : '<span class="badge badge-neutral">Inativo</span>' %></td>
+            <td><%= new Date(u.criado_em).toLocaleDateString('pt-BR') %></td>
+            <td>
+              <button class="btn btn-secondary btn-sm btn-icon" onclick='editarUsuario(<%- JSON.stringify(u) %>)'>
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <% if (user && u.id !== user.id) { %>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="excluirUsuario(<%= u.id %>, '<%= e(u.nome) %>')">
+                <span class="material-symbols-outlined">block</span>
+              </button>
+              <% } %>
+            </td>
+          </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-usuario">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-titulo">Novo Usuário</span>
+      <button class="modal-close" onclick="closeModal('modal-usuario')"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form id="form-usuario" onsubmit="salvarUsuario(event)">
+      <input type="hidden" id="u-id">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Nome completo *</label>
+          <input type="text" class="form-control" id="u-nome" required maxlength="100">
+        </div>
+        <div class="form-group">
+          <label>Login *</label>
+          <input type="text" class="form-control" id="u-login" required maxlength="60" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Perfil *</label>
+          <select class="form-control" id="u-perfil">
+            <option value="atendente">Atendente</option>
+            <option value="triagem">Triagem (emite senhas)</option>
+            <option value="gerente">Gerente</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label id="senha-label">Senha *</label>
+          <input type="password" class="form-control" id="u-senha" autocomplete="new-password" placeholder="Deixe em branco para manter">
+          <span class="form-hint" id="senha-hint" style="display:none;">Deixe em branco para não alterar a senha.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-check">
+            <input type="checkbox" id="u-ativo" checked> Ativo
+          </label>
+        </div>
+        <div class="form-group" id="fura-fila-group">
+          <label class="form-check" title="Admin e Gerente sempre têm acesso ao fura-fila.">
+            <input type="checkbox" id="u-fura-fila"> Habilitar Fura-fila
+          </label>
+          <span class="form-hint">Permite chamar senhas fora de ordem.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-usuario')">Cancelar</button>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+
+  function atualizarFuraFilaVisibilidade() {
+    const perfil = document.getElementById('u-perfil').value;
+    const grupo  = document.getElementById('fura-fila-group');
+    if (perfil === 'admin' || perfil === 'gerente') {
+      grupo.style.opacity = '.4';
+      grupo.style.pointerEvents = 'none';
+      document.getElementById('u-fura-fila').checked = true;
+    } else {
+      grupo.style.opacity = '1';
+      grupo.style.pointerEvents = '';
+    }
+  }
+  document.getElementById('u-perfil').addEventListener('change', atualizarFuraFilaVisibilidade);
+
+  function abrirModal() {
+    document.getElementById('modal-titulo').textContent = 'Novo Usuário';
+    document.getElementById('u-id').value      = '';
+    document.getElementById('u-nome').value    = '';
+    document.getElementById('u-login').value   = '';
+    document.getElementById('u-senha').value   = '';
+    document.getElementById('u-perfil').value  = 'atendente';
+    document.getElementById('u-ativo').checked = true;
+    document.getElementById('u-fura-fila').checked = false;
+    document.getElementById('senha-label').textContent = 'Senha *';
+    document.getElementById('senha-hint').style.display = 'none';
+    atualizarFuraFilaVisibilidade();
+    openModal('modal-usuario');
+  }
+
+  function editarUsuario(u) {
+    document.getElementById('modal-titulo').textContent = 'Editar Usuário';
+    document.getElementById('u-id').value      = u.id;
+    document.getElementById('u-nome').value    = u.nome;
+    document.getElementById('u-login').value   = u.login;
+    document.getElementById('u-senha').value   = '';
+    document.getElementById('u-perfil').value  = u.perfil;
+    document.getElementById('u-ativo').checked = u.ativo == 1;
+    document.getElementById('u-fura-fila').checked = u.fura_fila == 1;
+    document.getElementById('senha-label').textContent = 'Nova Senha';
+    document.getElementById('senha-hint').style.display = '';
+    atualizarFuraFilaVisibilidade();
+    openModal('modal-usuario');
+  }
+
+  async function salvarUsuario(e) {
+    e.preventDefault();
+    const data = await api('usuario_salvar', {
+      id:        document.getElementById('u-id').value,
+      nome:      document.getElementById('u-nome').value,
+      login:     document.getElementById('u-login').value,
+      senha:     document.getElementById('u-senha').value,
+      perfil:    document.getElementById('u-perfil').value,
+      ativo:     document.getElementById('u-ativo').checked ? '1' : '0',
+      fura_fila: document.getElementById('u-fura-fila').checked ? '1' : '0'
+    });
+    if (data.ok) {
+      showToast('Usuário salvo!', 'success');
+      closeModal('modal-usuario');
+      setTimeout(function() { location.reload(); }, 800);
+    } else {
+      showToast(data.erro || 'Erro.', 'error');
+    }
+  }
+
+  async function excluirUsuario(id, nome) {
+    if (!confirm('Desativar o usuário "' + nome + '"?')) return;
+    const data = await api('usuario_excluir', { id: id });
+    if (data.ok) {
+      const row = document.getElementById('row-u-' + id);
+      if (row) row.remove();
+      showToast('Usuário desativado.', 'success');
+    } else {
+      showToast(data.erro || 'Erro.', 'error');
+    }
+  }
+</script>
+
+<%- include('../layouts/admin-footer') %>

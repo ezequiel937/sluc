@@ -1,0 +1,267 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Prioridades', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">low_priority</span>Tipos de Prioridade</h1>
+  </div>
+  <button class="btn btn-primary" onclick="abrirModal()">
+    <span class="material-symbols-outlined">add</span>Nova Prioridade
+  </button>
+</div>
+
+<div class="page-body">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="material-symbols-outlined">sort</span>Prioridades Cadastradas</div>
+      <span style="font-size:12px;color:var(--on-surface-v);">Maior peso = chamado antes na fila</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:48px;">Ícone</th>
+            <th>Nome</th>
+            <th>Descrição</th>
+            <th style="width:120px;">Peso</th>
+            <th style="width:90px;">Status</th>
+            <th style="width:120px;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <% prioridades.forEach(function(p) { %>
+          <tr id="row-<%= p.id %>">
+            <td>
+              <div style="width:36px;height:36px;border-radius:10px;background:<%= e(p.cor) %>20;display:flex;align-items:center;justify-content:center;">
+                <span class="material-symbols-outlined" style="font-size:20px;color:<%= e(p.cor) %>;font-variation-settings:'FILL' 1;"><%= e(p.icone) %></span>
+              </div>
+            </td>
+            <td>
+              <strong style="color:<%= e(p.cor) %>"><%= e(p.nome) %></strong>
+            </td>
+            <td style="color:var(--on-surface-v);font-size:13px;"><%= e(p.descricao || '—') %></td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="flex:1;height:6px;background:#f1f3f4;border-radius:3px;max-width:80px;">
+                  <div style="height:6px;border-radius:3px;background:<%= e(p.cor) %>;width:<%= Math.min(100, Math.round(p.peso / 30 * 100)) %>%;"></div>
+                </div>
+                <span style="font-size:13px;font-weight:700;color:<%= e(p.cor) %>"><%= p.peso %></span>
+              </div>
+            </td>
+            <td>
+              <%- p.ativo ? '<span class="badge badge-success">Ativo</span>' : '<span class="badge badge-neutral">Inativo</span>' %>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-secondary btn-sm btn-icon" title="Editar" onclick="editarPrioridade(<%= p.id %>)">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button class="btn btn-sm btn-icon <%= p.ativo ? 'btn-danger' : 'btn-secondary' %>" title="<%= p.ativo ? 'Desativar' : 'Ativar' %>"
+                  onclick="toggleAtivo(<%= p.id %>, <%= p.ativo %>)">
+                  <span class="material-symbols-outlined"><%= p.ativo ? 'block' : 'check_circle' %></span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:4px solid var(--primary);">
+    <div style="display:flex;gap:14px;align-items:flex-start;">
+      <span class="material-symbols-outlined" style="color:var(--primary);font-size:22px;flex-shrink:0;font-variation-settings:'FILL' 1;">info</span>
+      <div style="font-size:13px;color:var(--on-surface-v);line-height:1.6;">
+        <strong style="color:var(--on-surface);">Como funciona o peso:</strong><br>
+        Tickets prioritários são chamados antes dos normais. Entre os prioritários, o de <strong>maior peso é chamado primeiro</strong>.
+        Exemplo: Idoso (+65) peso=30 entra na frente de Gestante peso=20, que entra antes de PCD peso=10.
+        Tickets normais têm peso=0.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)fecharModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-titulo">Nova Prioridade</span>
+      <button class="modal-close" onclick="fecharModal()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+
+    <input type="hidden" id="p-id">
+
+    <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Nome <span style="color:#d93025">*</span></label>
+        <input type="text" class="form-control" id="p-nome" placeholder="Ex: Idoso +65 anos" maxlength="100">
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Descrição <span style="font-weight:400;color:#aaa;">(opcional)</span></label>
+        <input type="text" class="form-control" id="p-desc" placeholder="Ex: Pessoa com 65 anos ou mais" maxlength="200">
+      </div>
+
+      <div class="form-group">
+        <label>Peso <span style="color:#d93025">*</span></label>
+        <input type="number" class="form-control" id="p-peso" min="1" max="100" value="10"
+          oninput="atualizarBarraPeso(this.value)">
+        <span class="form-hint">1–100. Maior = chamado antes.</span>
+      </div>
+      <div class="form-group">
+        <label>Cor</label>
+        <input type="color" class="form-control" id="p-cor" value="#f59e0b">
+      </div>
+
+      <!-- Peso visual -->
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Nível de prioridade</label>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="flex:1;height:8px;background:#f1f3f4;border-radius:4px;">
+            <div id="barra-peso" style="height:8px;border-radius:4px;background:#f59e0b;width:10%;transition:.2s;"></div>
+          </div>
+          <span id="barra-label" style="font-size:13px;font-weight:700;color:#f59e0b;min-width:30px;">10</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#aaa;margin-top:2px;">
+          <span>Baixo (1)</span><span>Médio (50)</span><span>Alto (100)</span>
+        </div>
+      </div>
+
+      <!-- Icon picker -->
+      <div class="form-group" style="grid-column:1/-1;">
+        <label>Ícone</label>
+        <input type="hidden" id="p-icone" value="priority_high">
+        <div id="icone-preview" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:2px solid var(--primary);border-radius:10px;background:#e8f0fe;margin-bottom:8px;">
+          <span class="material-symbols-outlined" id="icone-preview-icon" style="font-size:28px;color:var(--primary);font-variation-settings:'FILL' 1;">priority_high</span>
+          <span id="icone-preview-nome" style="font-size:13px;font-weight:500;color:var(--primary);">priority_high</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:200px;overflow-y:auto;border:1px solid var(--outline);border-radius:10px;padding:8px;">
+          <% const ICONES_PRIO = [
+            {n:'elderly',l:'Idoso'},
+            {n:'pregnant_woman',l:'Gestante'},
+            {n:'accessible',l:'Cadeirante'},
+            {n:'child_care',l:'Criança'},
+            {n:'favorite',l:'Saúde'},
+            {n:'emergency',l:'Urgência'},
+            {n:'priority_high',l:'Prioridade'},
+            {n:'star',l:'Especial'},
+            {n:'shield',l:'Proteção'},
+            {n:'medical_services',l:'Médico'},
+            {n:'psychology',l:'Mental'},
+            {n:'hearing',l:'Audição'},
+            {n:'visibility_off',l:'Visual'},
+            {n:'directions_walk',l:'Mobilidade'},
+            {n:'baby_changing_station',l:'Bebê'},
+            {n:'military_tech',l:'Veterano'},
+          ]; %>
+          <% ICONES_PRIO.forEach(function(ic) { %>
+          <button type="button" class="icone-opt" data-icone="<%= ic.n %>" title="<%= ic.l %>"
+            onclick="selecionarIcone('<%= ic.n %>')"
+            style="display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:8px;border:2px solid transparent;background:transparent;cursor:pointer;gap:2px;transition:.15s;">
+            <span class="material-symbols-outlined" style="font-size:22px;font-variation-settings:'FILL' 1;"><%= ic.n %></span>
+            <span style="font-size:9px;color:#888;text-align:center;line-height:1.2;"><%= ic.l %></span>
+          </button>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvar()">
+        <span class="material-symbols-outlined">save</span>Salvar
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+  const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+
+  let dadosOriginais = <%- JSON.stringify(prioridades) %>;
+
+  function abrirModal(dados) {
+    document.getElementById('p-id').value   = dados ? dados.id   : '';
+    document.getElementById('p-nome').value = dados ? dados.nome : '';
+    document.getElementById('p-desc').value = dados ? (dados.descricao || '') : '';
+    document.getElementById('p-peso').value = dados ? dados.peso : 10;
+    document.getElementById('p-cor').value  = dados ? dados.cor  : '#f59e0b';
+    document.getElementById('modal-titulo').textContent = dados ? 'Editar Prioridade' : 'Nova Prioridade';
+
+    const icone = dados ? dados.icone : 'priority_high';
+    selecionarIcone(icone);
+    atualizarBarraPeso(dados ? dados.peso : 10);
+    document.getElementById('modal').classList.add('show');
+    document.getElementById('p-nome').focus();
+  }
+
+  function fecharModal() {
+    document.getElementById('modal').classList.remove('show');
+  }
+
+  function editarPrioridade(id) {
+    const d = dadosOriginais.find(function(p) { return p.id === id; });
+    if (d) abrirModal(d);
+  }
+
+  function selecionarIcone(nome) {
+    document.getElementById('p-icone').value = nome;
+    document.getElementById('icone-preview-icon').textContent = nome;
+    document.getElementById('icone-preview-nome').textContent = nome;
+    document.querySelectorAll('.icone-opt').forEach(function(btn) {
+      const sel = btn.dataset.icone === nome;
+      btn.style.border  = sel ? '2px solid var(--primary)' : '2px solid transparent';
+      btn.style.background = sel ? '#e8f0fe' : 'transparent';
+    });
+  }
+
+  function atualizarBarraPeso(val) {
+    const v = Math.min(100, Math.max(1, parseInt(val) || 1));
+    const cor = document.getElementById('p-cor').value || '#f59e0b';
+    document.getElementById('barra-peso').style.width   = v + '%';
+    document.getElementById('barra-peso').style.background = cor;
+    document.getElementById('barra-label').textContent = v;
+    document.getElementById('barra-label').style.color = cor;
+  }
+
+  document.getElementById('p-cor').addEventListener('input', function() {
+    atualizarBarraPeso(document.getElementById('p-peso').value);
+    document.getElementById('icone-preview').style.borderColor  = this.value;
+    document.getElementById('icone-preview').style.background   = this.value + '20';
+    document.getElementById('icone-preview-icon').style.color   = this.value;
+    document.getElementById('icone-preview-nome').style.color   = this.value;
+  });
+
+  async function salvar() {
+    const nome = document.getElementById('p-nome').value.trim();
+    const peso = parseInt(document.getElementById('p-peso').value);
+    if (!nome) { alert('Informe o nome.'); return; }
+    if (!peso || peso < 1 || peso > 100) { alert('Peso deve ser entre 1 e 100.'); return; }
+
+    const body = {
+      action:    'prioridade_salvar',
+      id:        document.getElementById('p-id').value || null,
+      nome:      nome,
+      descricao: document.getElementById('p-desc').value.trim() || null,
+      icone:     document.getElementById('p-icone').value,
+      cor:       document.getElementById('p-cor').value,
+      peso:      peso,
+      _csrf:     CSRF
+    };
+
+    const r = await api('prioridade_salvar', body);
+    if (!r.ok) { showToast(r.erro || 'Erro ao salvar.', 'error'); return; }
+    showToast('Salvo com sucesso!', 'success');
+    fecharModal();
+    setTimeout(function() { window.location.reload(); }, 600);
+  }
+
+  async function toggleAtivo(id, ativoAtual) {
+    const r = await api('prioridade_toggle', { id: id, ativo: ativoAtual ? 0 : 1 });
+    if (!r.ok) { showToast(r.erro || 'Erro.', 'error'); return; }
+    showToast(ativoAtual ? 'Desativada.' : 'Ativada.', 'success');
+    setTimeout(function() { window.location.reload(); }, 600);
+  }
+</script>
+
+<%- include('../layouts/admin-footer') %>

@@ -1,0 +1,169 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Config. do Totem', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">tablet</span>Configuração do Totem</h1>
+  </div>
+  <a href="<%= APP_URL %>/" class="btn btn-secondary" target="_blank"><span class="material-symbols-outlined">open_in_new</span>Abrir Totem</a>
+</div>
+
+<div class="page-body">
+  <form id="form-totem" onsubmit="salvarTotem(event)" enctype="multipart/form-data">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- Aparência -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">palette</span>Aparência</div></div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Título de boas-vindas</label>
+            <input type="text" class="form-control" name="titulo_boas_vindas" value="<%= e(cfg.titulo_boas_vindas || 'Bem-vindo!') %>">
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Subtítulo</label>
+            <input type="text" class="form-control" name="subtitulo" value="<%= e(cfg.subtitulo || 'Toque para iniciar') %>">
+          </div>
+          <div class="form-group" style="grid-column:1/-1;">
+            <label>Logo (PNG/JPG)</label>
+            <input type="file" class="form-control" name="logo" accept="image/*">
+            <% if (cfg.logo_path) { %>
+            <div style="margin-top:8px;"><img src="/uploads/<%= e(cfg.logo_path) %>" style="max-height:48px;border-radius:8px;"> <span style="font-size:12px;color:#5f6368;">Logo atual</span></div>
+            <% } %>
+          </div>
+          <div class="form-group">
+            <label>Tipo de fundo</label>
+            <select class="form-control" name="fundo_tipo">
+              <option value="cor"    <%= cfg.fundo_tipo === 'cor'    ? 'selected' : '' %>>Cor sólida</option>
+              <option value="imagem" <%= cfg.fundo_tipo === 'imagem' ? 'selected' : '' %>>Imagem</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor do fundo (cor hex ou nome de arquivo)</label>
+            <input type="text" class="form-control" name="fundo_valor" value="<%= e(cfg.fundo_valor || '#f0f4fc') %>">
+          </div>
+          <div class="form-group">
+            <label>Cor primária</label>
+            <input type="color" class="form-control" name="cor_primaria" value="<%= e(cfg.cor_primaria || '#1a73e8') %>">
+          </div>
+          <div class="form-group">
+            <label>Cor do texto</label>
+            <input type="color" class="form-control" name="cor_texto" value="<%= e(cfg.cor_texto || '#202124') %>">
+          </div>
+        </div>
+      </div>
+
+      <!-- Comportamento -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">settings</span>Comportamento</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="nome_habilitado" value="1" <%= cfg.nome_habilitado === '1' ? 'checked' : '' %>>
+              Pedir nome do paciente
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="nome_obrigatorio" value="1" <%= cfg.nome_obrigatorio === '1' ? 'checked' : '' %>>
+              Nome obrigatório
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="prioridade_habilitada" value="1" <%= cfg.prioridade_habilitada === '1' ? 'checked' : '' %>>
+              Mostrar opção de prioridade
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="mostrar_posicao_fila" value="1" <%= cfg.mostrar_posicao_fila === '1' ? 'checked' : '' %>>
+              Mostrar posição na fila
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="mostrar_tempo_estimado" value="1" <%= cfg.mostrar_tempo_estimado === '1' ? 'checked' : '' %>>
+              Mostrar tempo estimado
+            </label>
+          </div>
+          <div class="form-group">
+            <label>Timeout de inatividade (segundos)</label>
+            <input type="number" class="form-control" name="timeout_inatividade_seg" value="<%= e(cfg.timeout_inatividade_seg || '30') %>" min="10" max="300">
+          </div>
+        </div>
+      </div>
+
+      <!-- Impressão -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">print</span>Impressão</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="impressao_habilitada" value="1" <%= cfg.impressao_habilitada === '1' ? 'checked' : '' %>>
+              Impressão habilitada
+            </label>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" name="impressao_auto" value="1" <%= cfg.impressao_auto === '1' ? 'checked' : '' %>>
+              Impressão automática (sem confirmar)
+            </label>
+          </div>
+          <div class="form-group">
+            <label>Tipo de impressora</label>
+            <select class="form-control" name="tipo_impressora">
+              <option value="normal"      <%= cfg.tipo_impressora === 'normal'      ? 'selected' : '' %>>Normal (A4)</option>
+              <option value="termica_80mm" <%= cfg.tipo_impressora === 'termica_80mm' ? 'selected' : '' %>>Térmica 80mm</option>
+              <option value="nenhuma"     <%= cfg.tipo_impressora === 'nenhuma'     ? 'selected' : '' %>>Nenhuma</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Serviços visíveis -->
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">category</span>Serviços no Totem</div></div>
+        <p style="font-size:13px;color:#5f6368;margin-bottom:12px;">Deixe todos desmarcados para exibir todos.</p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <% servicos.forEach(function(sv) { %>
+          <label class="form-check">
+            <input type="checkbox" name="servicos_visiveis_ids" value="<%= sv.id %>" <%= visiveis.includes(sv.id) ? 'checked' : '' %>>
+            <span style="color:<%= e(sv.cor) %>;font-weight:600;margin-right:4px;"><%= e(sv.sigla) %></span>
+            <%= e(sv.nome) %>
+          </label>
+          <% }); %>
+          <% if (!servicos.length) { %><p style="color:#aaa;">Nenhum serviço ativo.</p><% } %>
+        </div>
+        <input type="hidden" name="servicos_visiveis" id="servicos-visiveis-val" value="<%= e(cfg.servicos_visiveis || '') %>">
+      </div>
+    </div>
+
+    <div style="margin-top:8px;">
+      <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Salvar Configurações</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+
+  async function salvarTotem(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    // Compile servicos_visiveis from checkboxes
+    const ids = Array.from(document.querySelectorAll('input[name=servicos_visiveis_ids]:checked')).map(function(cb) { return cb.value; });
+    fd.set('servicos_visiveis', ids.join(','));
+    fd.delete('servicos_visiveis_ids');
+    // Unchecked checkboxes
+    ['nome_habilitado','nome_obrigatorio','prioridade_habilitada','mostrar_posicao_fila',
+     'mostrar_tempo_estimado','impressao_habilitada','impressao_auto'].forEach(function(n) {
+      if (!fd.has(n)) fd.set(n, '0');
+      else fd.set(n, '1');
+    });
+    const data = await apiForm('totem_config_salvar', fd);
+    if (data.ok) showToast('Configurações salvas!', 'success');
+    else showToast(data.erro || 'Erro ao salvar.', 'error');
+  }
+</script>
+
+<%- include('../layouts/admin-footer') %>

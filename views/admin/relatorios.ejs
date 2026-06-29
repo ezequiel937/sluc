@@ -1,0 +1,152 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Relatórios', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">bar_chart</span>Relatórios</h1>
+  </div>
+</div>
+
+<div class="page-body">
+  <!-- Filters -->
+  <div class="card" style="margin-bottom:20px;">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Data início</label>
+        <input type="date" class="form-control" id="f-de" value="<%= new Date().toISOString().slice(0,10) %>">
+      </div>
+      <div class="form-group">
+        <label>Data fim</label>
+        <input type="date" class="form-control" id="f-ate" value="<%= new Date().toISOString().slice(0,10) %>">
+      </div>
+      <div class="form-group">
+        <label>Serviço</label>
+        <select class="form-control" id="f-servico">
+          <option value="">Todos</option>
+          <% servicos.forEach(function(sv) { %>
+          <option value="<%= sv.id %>"><%= e(sv.nome) %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="form-group" style="align-self:end;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="buscar()"><span class="material-symbols-outlined">search</span>Buscar</button>
+        <button class="btn btn-secondary" onclick="exportarCSV()"><span class="material-symbols-outlined">download</span>CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="stats-grid" id="stats-container" style="margin-bottom:20px;display:none;">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e8f0fe;"><span class="material-symbols-outlined" style="color:#1a73e8;">confirmation_number</span></div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-label">Total emitidas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e6f4ea;"><span class="material-symbols-outlined" style="color:#137333;">done_all</span></div>
+      <div class="stat-value" id="stat-atendido" style="color:#137333;">—</div>
+      <div class="stat-label">Atendidas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fce8e6;"><span class="material-symbols-outlined" style="color:#d93025;">person_off</span></div>
+      <div class="stat-value" id="stat-nc" style="color:#d93025;">—</div>
+      <div class="stat-label">Não compareceu</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef7e0;"><span class="material-symbols-outlined" style="color:#e67700;">hourglass_empty</span></div>
+      <div class="stat-value" id="stat-aguardando" style="color:#e67700;">—</div>
+      <div class="stat-label">Aguardando</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#f3e8fd;"><span class="material-symbols-outlined" style="color:#9334e6;">timer</span></div>
+      <div class="stat-value" id="stat-espera" style="font-size:20px;">—</div>
+      <div class="stat-label">Tempo médio espera</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e8f5e9;"><span class="material-symbols-outlined" style="color:#0f9d58;">support_agent</span></div>
+      <div class="stat-value" id="stat-atend" style="font-size:20px;">—</div>
+      <div class="stat-label">Tempo médio atendimento</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card" id="chart-container" style="display:none;">
+    <div class="card-header"><div class="card-title"><span class="material-symbols-outlined">bar_chart</span>Atendimentos por Hora</div></div>
+    <canvas id="chart-horas" height="80"></canvas>
+  </div>
+
+  <div id="no-data" style="text-align:center;padding:40px;color:#5f6368;display:none;">
+    <span class="material-symbols-outlined" style="font-size:48px;display:block;margin-bottom:8px;">search_off</span>
+    Nenhum dado encontrado para o período selecionado.
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+  let chartInst = null;
+
+  function fmtSeg(s) {
+    if (!s) return '—';
+    const m = Math.floor(s / 60), ss = Math.floor(s % 60);
+    return m + 'm' + ss + 's';
+  }
+
+  async function buscar() {
+    const de      = document.getElementById('f-de').value;
+    const ate     = document.getElementById('f-ate').value;
+    const servico = document.getElementById('f-servico').value;
+    const params  = new URLSearchParams({ action: 'relatorios', de, ate });
+    if (servico) params.set('servico_id', servico);
+    const data = await (await fetch(APP_URL + '/api/admin?' + params, {
+      headers: { 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]').content }
+    })).json();
+
+    if (!data.ok) { showToast('Erro ao buscar dados.', 'error'); return; }
+    const r = data.resumo;
+    if (!r || !r.total) {
+      document.getElementById('stats-container').style.display = 'none';
+      document.getElementById('chart-container').style.display = 'none';
+      document.getElementById('no-data').style.display = '';
+      return;
+    }
+    document.getElementById('no-data').style.display = 'none';
+    document.getElementById('stats-container').style.display = '';
+    document.getElementById('chart-container').style.display = '';
+
+    document.getElementById('stat-total').textContent     = r.total || 0;
+    document.getElementById('stat-atendido').textContent  = r.atendido || 0;
+    document.getElementById('stat-nc').textContent        = r.nao_compareceu || 0;
+    document.getElementById('stat-aguardando').textContent = r.aguardando || 0;
+    document.getElementById('stat-espera').textContent    = fmtSeg(r.avg_espera_seg);
+    document.getElementById('stat-atend').textContent     = fmtSeg(r.avg_atend_seg);
+
+    // Chart
+    const labels = Array.from({length:24}, function(_, i) { return i + 'h'; });
+    const counts = Array.from({length:24}, function(_, i) {
+      const row = data.por_hora.find(function(h) { return h.hora === i; });
+      return row ? row.total : 0;
+    });
+    if (chartInst) chartInst.destroy();
+    chartInst = new Chart(document.getElementById('chart-horas'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{ label: 'Senhas', data: counts, backgroundColor: '#1a73e8', borderRadius: 4 }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+  }
+
+  function exportarCSV() {
+    const de      = document.getElementById('f-de').value;
+    const ate     = document.getElementById('f-ate').value;
+    const servico = document.getElementById('f-servico').value;
+    const params  = new URLSearchParams({ de, ate });
+    if (servico) params.set('servico_id', servico);
+    window.location = APP_URL + '/admin/relatorios/exportar?' + params;
+  }
+
+  buscar();
+</script>
+
+<%- include('../layouts/admin-footer') %>

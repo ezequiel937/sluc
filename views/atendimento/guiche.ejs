@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selecionar Guichê — Sluc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --md-primary: #1a73e8;
+      --md-primary-dark: #1557b0;
+      --md-surface: #fff;
+      --md-surface-variant: #f1f4f9;
+      --md-outline: #dadce0;
+      --md-on-surface: #202124;
+      --md-on-surface-variant: #5f6368;
+      --bg: #f0f4fc;
+    }
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .at-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 60px;
+      background: var(--md-primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    .at-header-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 18px; font-weight: 700;
+    }
+    .at-header-brand .material-symbols-outlined {
+      font-size: 24px; font-variation-settings: 'FILL' 1;
+    }
+    .at-header-user {
+      display: flex; align-items: center; gap: 12px; font-size: 14px;
+    }
+    .at-header-user a {
+      color: rgba(255,255,255,.8); text-decoration: none;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .at-header-user a:hover { color: #fff; }
+
+    /* ── Content ─────────────────────────────────────────────── */
+    .at-content {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: flex-start; padding: 40px 24px;
+    }
+
+    .page-title {
+      font-size: 26px; font-weight: 700; color: var(--md-on-surface);
+      margin-bottom: 6px; text-align: center;
+    }
+    .page-sub {
+      font-size: 15px; color: var(--md-on-surface-variant);
+      margin-bottom: 32px; text-align: center;
+    }
+
+    /* ── Active session banner ───────────────────────────────── */
+    .sessao-banner {
+      display: flex; align-items: center; gap: 14px;
+      background: #e6f4ea; border: 1px solid #ceead6;
+      border-radius: 12px; padding: 14px 20px;
+      margin-bottom: 28px; width: 100%; max-width: 720px;
+    }
+    .sessao-banner .material-symbols-outlined {
+      font-size: 26px; color: #1e8e3e;
+      font-variation-settings: 'FILL' 1;
+    }
+    .sessao-banner-text { flex: 1; }
+    .sessao-banner-text strong { display: block; color: #1e8e3e; font-size: 15px; }
+    .sessao-banner-text span   { font-size: 13px; color: #444; }
+    .btn-go {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 20px;
+      background: #1e8e3e; color: #fff;
+      text-decoration: none; font-size: 13px; font-weight: 600;
+      transition: background .2s;
+    }
+    .btn-go:hover { background: #166d30; }
+    .btn-go .material-symbols-outlined { font-size: 16px; }
+
+    /* ── Guichê grid ─────────────────────────────────────────── */
+    .guiches-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 16px;
+      width: 100%; max-width: 720px;
+    }
+
+    .btn-guiche {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 24px 16px;
+      background: var(--md-surface);
+      border: 2px solid var(--md-outline);
+      border-radius: 16px;
+      cursor: pointer;
+      transition: border-color .2s, box-shadow .2s, transform .1s;
+      font-family: 'Roboto', sans-serif;
+      text-align: center;
+    }
+    .btn-guiche:hover {
+      border-color: var(--md-primary);
+      box-shadow: 0 4px 16px rgba(26,115,232,.15);
+    }
+    .btn-guiche:active { transform: scale(.97); }
+    .btn-guiche.selected {
+      border-color: var(--md-primary);
+      background: var(--md-primary);
+      color: #fff;
+    }
+    .btn-guiche .material-symbols-outlined {
+      font-size: 36px; color: var(--md-primary);
+      font-variation-settings: 'FILL' 1;
+    }
+    .btn-guiche.selected .material-symbols-outlined { color: #fff; }
+    .btn-guiche .guiche-nome {
+      font-size: 16px; font-weight: 600; color: var(--md-on-surface);
+    }
+    .btn-guiche.selected .guiche-nome { color: #fff; }
+    .btn-guiche .guiche-sigla {
+      font-size: 12px; color: var(--md-on-surface-variant); font-weight: 500;
+    }
+    .btn-guiche.selected .guiche-sigla { color: rgba(255,255,255,.8); }
+
+    /* No guichês fallback */
+    .no-guiches {
+      text-align: center; padding: 48px 24px;
+      color: var(--md-on-surface-variant);
+    }
+    .no-guiches .material-symbols-outlined { font-size: 56px; display: block; margin-bottom: 12px; }
+
+    /* ── Submit ──────────────────────────────────────────────── */
+    .submit-area { margin-top: 28px; width: 100%; max-width: 720px; text-align: center; }
+    .btn-submit {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 40px;
+      background: var(--md-primary); color: #fff;
+      border: none; border-radius: 28px;
+      font-size: 16px; font-weight: 600;
+      font-family: 'Roboto', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(26,115,232,.3);
+      transition: background .2s, box-shadow .2s, transform .1s;
+    }
+    .btn-submit:hover { background: var(--md-primary-dark); box-shadow: 0 4px 16px rgba(26,115,232,.35); }
+    .btn-submit:active { transform: scale(.98); }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-submit .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 1; }
+  </style>
+</head>
+<body>
+
+<header class="at-header">
+  <div class="at-header-brand">
+    <span class="material-symbols-outlined">queue</span>
+    Sluc
+  </div>
+  <div class="at-header-user">
+    <span><%= e(user.nome) %></span>
+    <a href="<%= APP_URL %>/logout">
+      <span class="material-symbols-outlined">logout</span>
+      Sair
+    </a>
+  </div>
+</header>
+
+<div class="at-content">
+  <h1 class="page-title">Selecionar Posto de Atendimento</h1>
+  <p class="page-sub">Escolha onde você irá atender hoje</p>
+
+  <% if (sessao) { %>
+  <div class="sessao-banner">
+    <span class="material-symbols-outlined">check_circle</span>
+    <div class="sessao-banner-text">
+      <strong>Sessão ativa: <%= e(sessao.guiche_nome) %></strong>
+      <span>Você já está vinculado a um guichê. Deseja continuar ou trocar?</span>
+    </div>
+    <a href="<%= APP_URL %>/atendimento" class="btn-go">
+      <span class="material-symbols-outlined">arrow_forward</span>
+      Continuar
+    </a>
+  </div>
+  <% } %>
+
+  <% if (guiches.length === 0) { %>
+  <div class="no-guiches">
+    <span class="material-symbols-outlined">desk_off</span>
+    Nenhum guichê disponível.<br>Contate o administrador.
+  </div>
+  <% } else { %>
+
+  <form method="POST" action="<%= APP_URL %>/atendimento/guiche" id="form-guiche">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="guiche_id" id="guiche-id-input" value="">
+
+    <%
+      // Group by tipo
+      const grupos = {};
+      const TIPO_ICONS_AT = {
+        'Guichê': 'desk', 'Sala': 'meeting_room', 'Box': 'inventory_2',
+        'Balcão': 'storefront', 'Consultório': 'medical_services',
+        'Cabine': 'call_split', 'Caixa': 'point_of_sale'
+      };
+      guiches.forEach(function(g) {
+        const t = g.tipo || 'Guichê';
+        if (!grupos[t]) grupos[t] = [];
+        grupos[t].push(g);
+      });
+    %>
+    <% Object.keys(grupos).sort().forEach(function(tipo) { %>
+    <div style="width:100%;max-width:720px;margin-bottom:20px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <span class="material-symbols-outlined" style="font-size:18px;color:#5f6368;font-variation-settings:'FILL' 1;"><%= TIPO_ICONS_AT[tipo] || 'place' %></span>
+        <span style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:#5f6368;"><%= e(tipo) %></span>
+      </div>
+      <div class="guiches-grid">
+        <% grupos[tipo].forEach(function(g) { %>
+        <button
+          type="button"
+          class="btn-guiche<% if (sessao && sessao.guiche_id === g.id) { %> selected<% } %>"
+          data-id="<%= g.id %>"
+          onclick="selecionarGuiche(this, '<%= g.id %>')"
+        >
+          <span class="material-symbols-outlined"><%= TIPO_ICONS_AT[tipo] || 'place' %></span>
+          <span class="guiche-nome"><%= e(g.nome) %></span>
+          <% if (g.sigla) { %><span class="guiche-sigla"><%= e(g.sigla) %></span><% } %>
+        </button>
+        <% }); %>
+      </div>
+    </div>
+    <% }); %>
+
+    <div class="submit-area">
+      <button type="submit" class="btn-submit" id="btn-confirmar" disabled>
+        <span class="material-symbols-outlined">check_circle</span>
+        Confirmar e iniciar atendimento
+      </button>
+    </div>
+  </form>
+
+  <% } %>
+</div>
+
+<script>
+  function selecionarGuiche(btn, id) {
+    document.querySelectorAll('.btn-guiche').forEach(function(b) {
+      b.classList.remove('selected');
+    });
+    btn.classList.add('selected');
+    document.getElementById('guiche-id-input').value = id;
+    document.getElementById('btn-confirmar').disabled = false;
+  }
+
+  // Pre-select current sessao guiche
+  <% if (sessao) { %>
+  document.getElementById('guiche-id-input').value = '<%= sessao.guiche_id %>';
+  document.getElementById('btn-confirmar').disabled = false;
+  <% } %>
+</script>
+</body>
+</html>

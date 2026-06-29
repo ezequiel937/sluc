@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= painelCfg.empresa_nome || 'Sluc' %> — Painel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24..48,400..700,0..1,0" rel="stylesheet">
+  <link rel="stylesheet" href="<%= APP_URL %>/css/painel.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'Roboto', sans-serif;
+      background: #0a0f1e;
+      color: #fff;
+    }
+
+    /* ── Layout ────────────────────────────────────────────── */
+    #painel-root { display: flex; flex-direction: column; height: 100vh; }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .p-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 36px;
+      height: 80px;
+      background: linear-gradient(135deg, #0d1b3e 0%, #1a2f6a 100%);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      flex-shrink: 0;
+    }
+    .p-logo-wrap { display: flex; align-items: center; gap: 16px; }
+    .p-logo { height: 48px; max-width: 160px; object-fit: contain; }
+    .p-empresa {
+      font-size: 22px; font-weight: 700; letter-spacing: .3px;
+      color: #fff;
+    }
+    .p-clock {
+      font-size: 42px; font-weight: 300; letter-spacing: 4px;
+      color: #fff; font-variant-numeric: tabular-nums;
+    }
+    .p-date {
+      font-size: 13px; text-align: right; color: rgba(255,255,255,.6);
+      margin-top: 2px;
+    }
+
+    /* ── Body split ─────────────────────────────────────────── */
+    .p-body {
+      display: flex; flex: 1; overflow: hidden;
+    }
+
+    /* ── Main / media area ───────────────────────────────────── */
+    .p-main {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      position: relative; overflow: hidden;
+    }
+    .p-media {
+      width: 100%; height: 100%;
+      border-radius: 16px; overflow: hidden;
+      background: #111827;
+    }
+    .p-media img, .p-media video {
+      width: 100%; height: 100%; object-fit: contain;
+    }
+    .p-idle-text {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 100%; color: rgba(255,255,255,.25);
+      gap: 12px;
+    }
+    .p-idle-text .material-symbols-outlined { font-size: 80px; }
+    .p-idle-text span { font-size: 18px; }
+
+    /* ── Sidebar histórico ───────────────────────────────────── */
+    .p-sidebar {
+      width: 340px; flex-shrink: 0;
+      background: rgba(255,255,255,.04);
+      border-left: 1px solid rgba(255,255,255,.07);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .p-sidebar-title {
+      padding: 18px 20px;
+      font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 2px;
+      color: rgba(255,255,255,.4);
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      flex-shrink: 0;
+    }
+    .p-historico {
+      flex: 1; overflow-y: auto; padding: 8px;
+    }
+    .p-historico::-webkit-scrollbar { width: 4px; }
+    .p-historico::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+
+    .hist-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+      transition: background .2s;
+    }
+    .hist-item:first-child { background: rgba(255,255,255,.07); }
+    .hist-badge {
+      background: rgba(255,255,255,.1);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 18px; font-weight: 700;
+      min-width: 70px; text-align: center;
+      flex-shrink: 0;
+    }
+    .hist-info { flex: 1; }
+    .hist-guiche { font-size: 13px; color: rgba(255,255,255,.5); }
+    .hist-servico { font-size: 12px; color: rgba(255,255,255,.35); }
+    .hist-time { font-size: 11px; color: rgba(255,255,255,.25); }
+
+    /* ── Calling overlay ─────────────────────────────────────── */
+    #calling-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(8,20,60,.96);
+      backdrop-filter: blur(4px);
+      animation: fadeIn .3s ease;
+    }
+    #calling-overlay.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .call-label {
+      font-size: 18px; text-transform: uppercase; letter-spacing: 4px;
+      color: rgba(255,255,255,.5); margin-bottom: 16px;
+    }
+    .call-senha {
+      font-size: clamp(80px, 18vw, 200px);
+      font-weight: 900; line-height: 1;
+      color: #fff;
+      text-shadow: 0 0 60px rgba(100,160,255,.4);
+      letter-spacing: 8px;
+    }
+    .call-servico {
+      font-size: 28px; font-weight: 300; color: rgba(255,255,255,.7);
+      margin-top: 8px; margin-bottom: 40px;
+    }
+    .call-guiche-wrap {
+      display: flex; align-items: center; gap: 16px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 20px;
+      padding: 16px 40px;
+    }
+    .call-guiche-label {
+      font-size: 16px; color: rgba(255,255,255,.5); text-transform: uppercase; letter-spacing: 2px;
+    }
+    .call-guiche-nome {
+      font-size: 36px; font-weight: 700; color: #fff;
+    }
+
+    /* ── Interact prompt ─────────────────────────────────────── */
+    #interact-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.7);
+      cursor: pointer;
+    }
+    #interact-overlay .interact-card {
+      background: #1a2f6a; border-radius: 20px; padding: 36px 48px;
+      text-align: center;
+    }
+    #interact-overlay .material-symbols-outlined {
+      font-size: 48px; color: #fff;
+      font-variation-settings: 'FILL' 1;
+      display: block; margin-bottom: 12px;
+    }
+    #interact-overlay p { color: #fff; font-size: 18px; }
+  </style>
+</head>
+<body>
+
+<%
+  const empNome  = painelCfg.empresa_nome || 'Sluc';
+  const logoPath = painelCfg.logo_path    || '';
+  const mediaType = painelCfg.media_tipo  || 'nenhum';
+  const mediaPath = painelCfg.media_url   || '';
+%>
+
+<!-- Interact overlay for audio unlock -->
+<div id="interact-overlay" onclick="unlockAudio()">
+  <div class="interact-card">
+    <span class="material-symbols-outlined">touch_app</span>
+    <p>Toque para ativar o painel</p>
+  </div>
+</div>
+
+<audio id="chime" preload="auto" src="<%= painelCfg.som_path ? APP_URL + '/uploads/' + e(painelCfg.som_path) : APP_URL + '/sounds/chime.mp3' %>"></audio>
+
+<div id="painel-root">
+  <!-- Header -->
+  <header class="p-header">
+    <div class="p-logo-wrap">
+      <% if (logoPath) { %>
+        <img class="p-logo" src="<%= APP_URL %>/uploads/<%= e(logoPath) %>" alt="<%= e(empNome) %>">
+      <% } %>
+      <span class="p-empresa"><%= e(empNome) %></span>
+    </div>
+    <div>
+      <div class="p-clock" id="clock">00:00:00</div>
+      <div class="p-date" id="date-str">—</div>
+    </div>
+  </header>
+
+  <!-- Body -->
+  <div class="p-body">
+    <!-- Media area -->
+    <div class="p-main">
+      <div class="p-media" id="p-media-wrap">
+        <% if (mediaType === 'youtube' && mediaPath) {
+             let ytId = mediaPath;
+             const m = mediaPath.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+             if (m) ytId = m[1];
+        %>
+          <iframe id="yt-iframe"
+            src="https://www.youtube.com/embed/<%= e(ytId) %>?autoplay=1&mute=1&loop=1&playlist=<%= e(ytId) %>&controls=0&rel=0&modestbranding=1"
+            style="width:100%;height:100%;border:none;"
+            allow="autoplay; encrypted-media"
+            allowfullscreen></iframe>
+        <% } else if (mediaType === 'imagem' && mediaPath) { %>
+          <img src="<%= APP_URL %>/uploads/<%= e(mediaPath) %>" alt="">
+        <% } else if (mediaType === 'video' && mediaPath) { %>
+          <video src="<%= APP_URL %>/uploads/<%= e(mediaPath) %>" autoplay muted loop playsinline></video>
+        <% } else { %>
+          <div class="p-idle-text">
+            <span class="material-symbols-outlined">tv</span>
+            <span>Aguardando chamadas</span>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="p-sidebar">
+      <div class="p-sidebar-title">Últimas chamadas</div>
+      <div class="p-historico" id="historico">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Calling overlay -->
+<div id="calling-overlay">
+  <div class="call-label" id="call-label">Dirija-se ao</div>
+  <div class="call-senha" id="call-senha">—</div>
+  <div class="call-nome" id="call-nome" style="font-size:22px;font-weight:400;color:rgba(255,255,255,.75);margin-top:-4px;margin-bottom:4px;min-height:28px;"></div>
+  <div class="call-servico" id="call-servico">—</div>
+  <div class="call-guiche-wrap">
+    <div>
+      <div class="call-guiche-label" id="call-guiche-label">Guichê</div>
+      <div class="call-guiche-nome" id="call-guiche">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PAINEL_API    = '<%= APP_URL %>/api/painel';
+  const CALL_DURATION = parseInt('<%= painelCfg.duracao_chamada_seg || "8" %>') * 1000 || 8000;
+  const PAINEL_CFG    = <%- JSON.stringify({
+    voz_habilitada:  painelCfg.voz_habilitada  || '0',
+    voz_tipo:        painelCfg.voz_tipo        || 'codigo_e_guiche',
+    voz_velocidade:  painelCfg.voz_velocidade  || '1.0',
+    voz_lingua:      'pt-BR',
+    voz_nome:        painelCfg.voz_nome        || '',
+    som_habilitado:  painelCfg.som_habilitado  || '1'
+  }) %>;
+
+  let audioUnlocked  = false;
+  let lastCallId     = null;
+  let callTimer      = null;
+  let panelReady     = false;  // becomes true after first silent poll
+
+  /* ── Audio unlock ─────────────────────────────────────── */
+  function unlockAudio() {
+    const chime = document.getElementById('chime');
+    chime.volume = 0;
+    chime.play().then(function() {
+      chime.pause();
+      chime.currentTime = 0;
+      chime.volume = 1;
+      audioUnlocked = true;
+    }).catch(function(){});
+    document.getElementById('interact-overlay').style.display = 'none';
+  }
+
+  /* ── Clock ────────────────────────────────────────────── */
+  const DAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const MONTHS = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      String(now.getHours()).padStart(2,'0') + ':' +
+      String(now.getMinutes()).padStart(2,'0') + ':' +
+      String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('date-str').textContent =
+      DAYS[now.getDay()] + ', ' + now.getDate() + ' de ' + MONTHS[now.getMonth()] + ' de ' + now.getFullYear();
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ── Pronome por tipo de local ───────────────────────── */
+  const TIPOS_FEMININOS = ['Sala', 'Caixa', 'Recepção'];
+  function preposicao(tipo) {
+    return TIPOS_FEMININOS.indexOf(tipo) !== -1 ? 'à' : 'ao';
+  }
+
+  /* ── Polling completo (pode anunciar nova chamada) ────── */
+  async function poll() {
+    try {
+      const resp = await fetch(PAINEL_API + '?ts=' + Date.now());
+      const data = await resp.json();
+
+      renderHistorico(data.historico || []);
+
+      if (data.atual && data.atual.id !== lastCallId) {
+        if (!panelReady) {
+          lastCallId = data.atual.id;  // primeiro carregamento: só marca, não anuncia
+        } else {
+          lastCallId = data.atual.id;
+          showCalling(data.atual);
+        }
+      }
+      panelReady = true;
+    } catch(e) { /* silent */ }
+  }
+
+  /* ── Poll silencioso (só histórico, nunca anuncia) ────── */
+  async function pollSilent() {
+    try {
+      const resp = await fetch(PAINEL_API + '?ts=' + Date.now());
+      const data = await resp.json();
+      renderHistorico(data.historico || []);
+      if (data.atual) lastCallId = data.atual.id;
+      panelReady = true;
+    } catch(e) { /* silent */ }
+  }
+
+  /* ── Show calling overlay ─────────────────────────────── */
+  function showCalling(chamada) {
+    const tipo   = chamada.guiche_tipo || 'Guichê';
+    const prep   = preposicao(tipo);
+    const nome   = chamada.guiche_nome || (tipo + ' ' + (chamada.guiche_numero || '—'));
+
+    document.getElementById('call-label').textContent        = 'Dirija-se ' + prep;
+    document.getElementById('call-senha').textContent        = chamada.codigo      || chamada.senha   || '—';
+    const nomeEl = document.getElementById('call-nome');
+    nomeEl.textContent   = chamada.nome_paciente || '';
+    nomeEl.style.display = chamada.nome_paciente ? '' : 'none';
+    document.getElementById('call-servico').textContent      = chamada.servico_nome || chamada.servico || '—';
+    document.getElementById('call-guiche-label').textContent = tipo;
+    document.getElementById('call-guiche').textContent       = nome;
+
+    const overlay = document.getElementById('calling-overlay');
+    overlay.classList.add('active');
+
+    if (audioUnlocked && PAINEL_CFG.som_habilitado === '1') {
+      const chime = document.getElementById('chime');
+      chime.currentTime = 0;
+      chime.play().catch(function(){});
+    }
+    if (typeof anunciarVoz === 'function') anunciarVoz(PAINEL_CFG, chamada);
+
+    clearTimeout(callTimer);
+    callTimer = setTimeout(function() {
+      overlay.classList.remove('active');
+    }, CALL_DURATION);
+  }
+
+  /* ── Render historico ─────────────────────────────────── */
+  function renderHistorico(items) {
+    const el = document.getElementById('historico');
+    el.innerHTML = items.map(function(h, i) {
+      const hora = h.chamado_em ? new Date(h.chamado_em).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : '';
+      return '<div class="hist-item">' +
+        '<div class="hist-badge">' + (h.codigo || h.senha || '—') + '</div>' +
+        '<div class="hist-info">' +
+          '<div class="hist-guiche">' + (h.guiche_nome || ('Guichê ' + (h.guiche_numero || ''))) + '</div>' +
+          '<div class="hist-servico">' + (h.servico_nome || h.servico || '') + '</div>' +
+          '<div class="hist-time">' + hora + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ── Socket.io for real-time ──────────────────────────── */
+  const scriptEl = document.createElement('script');
+  scriptEl.src = '/socket.io/socket.io.js';
+  scriptEl.onload = function() {
+    const socket = io();
+    socket.on('nova_chamada', function(data) {
+      lastCallId = data.id || null;
+      showCalling(data);
+      pollSilent();  // atualiza histórico sem risco de re-anunciar
+    });
+    socket.on('guiche_update', function() { pollSilent(); });  // nunca anuncia ao finalizar/nao_compareceu
+    socket.on('config_update', function() { window.location.reload(); });
+  };
+  document.head.appendChild(scriptEl);
+
+  /* ── Initial poll + interval ──────────────────────────── */
+  poll();
+  setInterval(poll, 5000);
+</script>
+<script src="<%= APP_URL %>/js/painel.js"></script>
+</body>
+</html>

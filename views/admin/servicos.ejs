@@ -1,0 +1,312 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Serviços', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">category</span>Serviços</h1>
+  </div>
+  <button class="btn btn-primary" onclick="abrirModal()"><span class="material-symbols-outlined">add</span>Novo Serviço</button>
+</div>
+
+<div class="page-body">
+  <div class="card">
+    <div class="table-wrap">
+      <table id="tabela-servicos">
+        <thead>
+          <tr><th>Serviço</th><th>Sigla</th><th>Ícone</th><th>Prioridade</th><th>Status</th><th>Ordem</th><th>Ações</th></tr>
+        </thead>
+        <tbody>
+          <% servicos.forEach(function(sv) { %>
+          <tr id="row-sv-<%= sv.id %>">
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                <span style="width:12px;height:12px;border-radius:50%;background:<%= e(sv.cor) %>;display:inline-block;"></span>
+                <strong><%= e(sv.nome) %></strong>
+              </span>
+            </td>
+            <td><code style="font-size:18px;font-weight:700;color:<%= e(sv.cor) %>;"><%= e(sv.sigla) %></code></td>
+            <td><span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;color:<%= e(sv.cor) %>;"><%= e(sv.icone) %></span></td>
+            <td><%- sv.prioridade_habilitada ? '<span class="badge badge-info">Sim</span>' : '<span class="badge badge-neutral">Não</span>' %></td>
+            <td><%- sv.ativo ? '<span class="badge badge-success">Ativo</span>' : '<span class="badge badge-error">Inativo</span>' %></td>
+            <td><%= sv.ordem %></td>
+            <td>
+              <button class="btn btn-secondary btn-sm btn-icon" onclick='editarServico(<%- JSON.stringify(sv) %>)' title="Editar">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="excluirServico(<%= sv.id %>, '<%= e(sv.nome) %>')" title="Desativar">
+                <span class="material-symbols-outlined">block</span>
+              </button>
+            </td>
+          </tr>
+          <% }); %>
+          <% if (!servicos.length) { %>
+          <tr><td colspan="7" style="text-align:center;color:#aaa;padding:24px;">Nenhum serviço cadastrado. <a href="#" onclick="abrirModal()">Adicionar primeiro serviço</a>.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Serviço -->
+<div class="modal-overlay" id="modal-servico">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-titulo">Novo Serviço</span>
+      <button class="modal-close" onclick="closeModal('modal-servico')"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <form id="form-servico" onsubmit="salvarServico(event)">
+      <input type="hidden" id="sv-id">
+      <input type="hidden" id="sv-icone" value="queue">
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Nome do serviço *</label>
+          <input type="text" class="form-control" id="sv-nome" required maxlength="100" placeholder="Ex: Atendimento Geral">
+        </div>
+        <div class="form-group">
+          <label>Sigla (1 letra) *</label>
+          <input type="text" class="form-control" id="sv-sigla" required maxlength="1" placeholder="A" style="text-transform:uppercase;">
+        </div>
+        <div class="form-group">
+          <label>Cor do botão</label>
+          <input type="color" class="form-control" id="sv-cor" value="#1a73e8">
+        </div>
+        <div class="form-group">
+          <label>Ordem</label>
+          <input type="number" class="form-control" id="sv-ordem" value="0" min="0">
+        </div>
+        <div class="form-group" style="display:flex;align-items:end;gap:20px;">
+          <label class="form-check">
+            <input type="checkbox" id="sv-prioridade" checked> Prioridade habilitada
+          </label>
+          <label class="form-check">
+            <input type="checkbox" id="sv-ativo" checked> Ativo
+          </label>
+        </div>
+
+        <!-- Icon picker -->
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Ícone do serviço</label>
+
+          <!-- Selected preview -->
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px;background:#f0f4ff;border-radius:10px;border:2px solid #1a73e8;">
+            <span class="material-symbols-outlined" id="icone-preview" style="font-size:32px;color:#1a73e8;font-variation-settings:'FILL' 1;">queue</span>
+            <span id="icone-preview-nome" style="font-size:13px;color:#1a73e8;font-weight:500;">queue</span>
+            <span style="font-size:12px;color:#5f6368;margin-left:4px;">— ícone selecionado</span>
+          </div>
+
+          <!-- Category filter -->
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" id="cat-tabs">
+            <button type="button" class="cat-btn active" onclick="filtrarCat('todos')">Todos</button>
+            <button type="button" class="cat-btn" onclick="filtrarCat('saude')">Saúde</button>
+            <button type="button" class="cat-btn" onclick="filtrarCat('administrativo')">Administrativo</button>
+            <button type="button" class="cat-btn" onclick="filtrarCat('financeiro')">Financeiro</button>
+            <button type="button" class="cat-btn" onclick="filtrarCat('social')">Social</button>
+            <button type="button" class="cat-btn" onclick="filtrarCat('educacao')">Educação</button>
+            <button type="button" class="cat-btn" onclick="filtrarCat('outros')">Outros</button>
+          </div>
+
+          <!-- Icon grid -->
+          <div id="icone-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:220px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:10px;padding:10px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-servico')">Cancelar</button>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .cat-btn {
+    padding: 4px 12px; border-radius: 20px; border: 1px solid #dadce0;
+    background: #fff; font-size: 12px; font-weight: 500; cursor: pointer;
+    font-family: 'Roboto', sans-serif; transition: .15s;
+  }
+  .cat-btn:hover { background: #f0f4ff; border-color: #1a73e8; color: #1a73e8; }
+  .cat-btn.active { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+  .icone-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; padding: 8px 4px; border-radius: 8px; border: 2px solid transparent;
+    background: #f8f9fa; cursor: pointer; transition: .15s;
+    font-family: 'Roboto', sans-serif;
+  }
+  .icone-btn:hover { background: #e8f0fe; border-color: #1a73e8; }
+  .icone-btn.selecionado { background: #1a73e8; border-color: #1a73e8; }
+  .icone-btn .material-symbols-outlined { font-size: 22px; color: #5f6368; font-variation-settings: 'FILL' 1; }
+  .icone-btn.selecionado .material-symbols-outlined { color: #fff; }
+  .icone-btn span.label { font-size: 9px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48px; }
+  .icone-btn.selecionado span.label { color: rgba(255,255,255,.8); }
+</style>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+
+  const ICONES = [
+    // saude
+    { n:'medical_services',    c:'saude',         l:'Saúde' },
+    { n:'vaccines',            c:'saude',         l:'Vacinas' },
+    { n:'local_pharmacy',      c:'saude',         l:'Farmácia' },
+    { n:'healing',             c:'saude',         l:'Tratamento' },
+    { n:'emergency',           c:'saude',         l:'Urgência' },
+    { n:'psychology',          c:'saude',         l:'Psicologia' },
+    { n:'biotech',             c:'saude',         l:'Lab' },
+    { n:'monitor_heart',       c:'saude',         l:'Cardiologia' },
+    { n:'dentistry',           c:'saude',         l:'Odonto' },
+    { n:'pregnancy',           c:'saude',         l:'Gestante' },
+    { n:'child_care',          c:'saude',         l:'Pediatria' },
+    { n:'elderly',             c:'saude',         l:'Idoso' },
+    { n:'accessible',          c:'saude',         l:'Acessível' },
+    { n:'ophthalmology',       c:'saude',         l:'Oftalmologia' },
+    // administrativo
+    { n:'assignment',          c:'administrativo', l:'Processo' },
+    { n:'description',         c:'administrativo', l:'Documento' },
+    { n:'badge',               c:'administrativo', l:'Cadastro' },
+    { n:'folder',              c:'administrativo', l:'Pasta' },
+    { n:'print',               c:'administrativo', l:'Impressão' },
+    { n:'how_to_reg',          c:'administrativo', l:'Registro' },
+    { n:'approval',            c:'administrativo', l:'Aprovação' },
+    { n:'edit_document',       c:'administrativo', l:'Editar doc' },
+    { n:'contract',            c:'administrativo', l:'Contrato' },
+    { n:'account_circle',      c:'administrativo', l:'Usuário' },
+    { n:'manage_accounts',     c:'administrativo', l:'Conta' },
+    { n:'support_agent',       c:'administrativo', l:'Atendimento' },
+    { n:'inbox',               c:'administrativo', l:'Protocolo' },
+    { n:'inventory',           c:'administrativo', l:'Inventário' },
+    // financeiro
+    { n:'payments',            c:'financeiro',    l:'Pagamento' },
+    { n:'account_balance',     c:'financeiro',    l:'Banco' },
+    { n:'credit_card',         c:'financeiro',    l:'Cartão' },
+    { n:'point_of_sale',       c:'financeiro',    l:'Caixa' },
+    { n:'receipt_long',        c:'financeiro',    l:'Recibo' },
+    { n:'attach_money',        c:'financeiro',    l:'Dinheiro' },
+    { n:'savings',             c:'financeiro',    l:'Poupança' },
+    { n:'currency_exchange',   c:'financeiro',    l:'Câmbio' },
+    // social
+    { n:'volunteer_activism',  c:'social',        l:'Assist. Social' },
+    { n:'handshake',           c:'social',        l:'Parceria' },
+    { n:'food_bank',           c:'social',        l:'Alimentação' },
+    { n:'home',                c:'social',        l:'Moradia' },
+    { n:'family_restroom',     c:'social',        l:'Família' },
+    { n:'groups',              c:'social',        l:'Grupos' },
+    { n:'diversity_3',         c:'social',        l:'Comunidade' },
+    { n:'sentiment_satisfied', c:'social',        l:'Bem-estar' },
+    // educacao
+    { n:'school',              c:'educacao',      l:'Escola' },
+    { n:'menu_book',           c:'educacao',      l:'Biblioteca' },
+    { n:'science',             c:'educacao',      l:'Ciência' },
+    { n:'history_edu',         c:'educacao',      l:'Histórico' },
+    { n:'workspace_premium',   c:'educacao',      l:'Certificado' },
+    { n:'cast_for_education',  c:'educacao',      l:'Aula' },
+    // outros
+    { n:'queue',               c:'outros',        l:'Fila' },
+    { n:'info',                c:'outros',        l:'Informação' },
+    { n:'help',                c:'outros',        l:'Ajuda' },
+    { n:'work',                c:'outros',        l:'Trabalho' },
+    { n:'construction',        c:'outros',        l:'Manutenção' },
+    { n:'directions_car',      c:'outros',        l:'Veículo' },
+    { n:'local_police',        c:'outros',        l:'Segurança' },
+    { n:'business_center',     c:'outros',        l:'Empresa' },
+    { n:'storefront',          c:'outros',        l:'Comércio' },
+    { n:'content_cut',         c:'outros',        l:'Salão' },
+    { n:'verified',            c:'outros',        l:'Verificado' },
+    { n:'star',                c:'outros',        l:'Destaque' },
+  ];
+
+  let catAtiva = 'todos';
+  let iconeAtual = 'queue';
+
+  function filtrarCat(cat) {
+    catAtiva = cat;
+    document.querySelectorAll('.cat-btn').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('onclick').includes("'" + cat + "'"));
+    });
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('icone-grid');
+    const lista = catAtiva === 'todos' ? ICONES : ICONES.filter(function(i) { return i.c === catAtiva; });
+    grid.innerHTML = lista.map(function(i) {
+      const sel = i.n === iconeAtual ? ' selecionado' : '';
+      return '<button type="button" class="icone-btn' + sel + '" onclick="selecionarIcone(\'' + i.n + '\')" title="' + i.l + '">' +
+        '<span class="material-symbols-outlined">' + i.n + '</span>' +
+        '<span class="label">' + i.l + '</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function selecionarIcone(nome) {
+    iconeAtual = nome;
+    document.getElementById('sv-icone').value = nome;
+    document.getElementById('icone-preview').textContent = nome;
+    document.getElementById('icone-preview-nome').textContent = nome;
+    renderGrid();
+  }
+
+  function abrirModal() {
+    document.getElementById('modal-titulo').textContent = 'Novo Serviço';
+    document.getElementById('sv-id').value       = '';
+    document.getElementById('sv-nome').value     = '';
+    document.getElementById('sv-sigla').value    = '';
+    document.getElementById('sv-cor').value      = '#1a73e8';
+    document.getElementById('sv-ordem').value    = '0';
+    document.getElementById('sv-prioridade').checked = true;
+    document.getElementById('sv-ativo').checked      = true;
+    selecionarIcone('queue');
+    filtrarCat('todos');
+    openModal('modal-servico');
+  }
+
+  function editarServico(sv) {
+    document.getElementById('modal-titulo').textContent = 'Editar Serviço';
+    document.getElementById('sv-id').value       = sv.id;
+    document.getElementById('sv-nome').value     = sv.nome;
+    document.getElementById('sv-sigla').value    = sv.sigla;
+    document.getElementById('sv-cor').value      = sv.cor || '#1a73e8';
+    document.getElementById('sv-ordem').value    = sv.ordem || 0;
+    document.getElementById('sv-prioridade').checked = sv.prioridade_habilitada == 1;
+    document.getElementById('sv-ativo').checked      = sv.ativo == 1;
+    selecionarIcone(sv.icone || 'queue');
+    filtrarCat('todos');
+    openModal('modal-servico');
+  }
+
+  async function salvarServico(e) {
+    e.preventDefault();
+    const data = await api('servico_salvar', {
+      id:                    document.getElementById('sv-id').value,
+      nome:                  document.getElementById('sv-nome').value,
+      sigla:                 document.getElementById('sv-sigla').value,
+      cor:                   document.getElementById('sv-cor').value,
+      icone:                 document.getElementById('sv-icone').value,
+      ordem:                 document.getElementById('sv-ordem').value,
+      prioridade_habilitada: document.getElementById('sv-prioridade').checked ? '1' : '0',
+      ativo:                 document.getElementById('sv-ativo').checked ? '1' : '0'
+    });
+    if (data.ok) {
+      showToast('Serviço salvo!', 'success');
+      closeModal('modal-servico');
+      setTimeout(function() { location.reload(); }, 800);
+    } else {
+      showToast(data.erro || 'Erro ao salvar.', 'error');
+    }
+  }
+
+  async function excluirServico(id, nome) {
+    if (!confirm('Desativar o serviço "' + nome + '"?')) return;
+    const data = await api('servico_excluir', { id: id });
+    if (data.ok) {
+      const row = document.getElementById('row-sv-' + id);
+      if (row) row.remove();
+      showToast('Serviço desativado.', 'success');
+    } else {
+      showToast(data.erro || 'Erro.', 'error');
+    }
+  }
+
+  // Init grid on page load
+  renderGrid();
+</script>
+
+<%- include('../layouts/admin-footer') %>

@@ -1,0 +1,3 @@
+/* FilaC — Painel CSS extras (most styles are inline in the view) */
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }

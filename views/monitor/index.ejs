@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= painelCfg.empresa_nome || 'Sluc' %> — Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --md-primary: #1a73e8;
+      --md-primary-container: #d3e3fd;
+      --md-secondary: #1e8e3e;
+      --md-error: #d93025;
+      --md-warning: #e67700;
+      --md-surface: #fff;
+      --md-surface-variant: #f1f4f9;
+      --md-outline: #dadce0;
+      --md-on-surface: #202124;
+      --md-on-surface-variant: #5f6368;
+      --bg: #f0f4fc;
+    }
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: var(--bg);
+      color: var(--md-on-surface);
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .mon-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      height: 64px;
+      background: #fff;
+      border-bottom: 1px solid var(--md-outline);
+      position: sticky; top: 0; z-index: 10;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+    .mon-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 18px; font-weight: 700; color: var(--md-primary);
+    }
+    .mon-brand .material-symbols-outlined {
+      font-size: 26px; font-variation-settings: 'FILL' 1;
+    }
+    .mon-title {
+      font-size: 14px; font-weight: 500; color: var(--md-on-surface-variant);
+    }
+    .mon-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+    .mon-badge.live { background: #e6f4ea; color: #1e8e3e; }
+    .mon-badge .dot {
+      width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+      animation: blink 1.4s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── Content ─────────────────────────────────────────────── */
+    .mon-content { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+    /* ── Section title ───────────────────────────────────────── */
+    .section-title {
+      font-size: 13px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--md-on-surface-variant);
+      margin-bottom: 12px; margin-top: 24px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    .section-title .material-symbols-outlined { font-size: 18px; }
+
+    /* ── KPI cards ───────────────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .kpi-card {
+      background: #fff; border-radius: 14px;
+      padding: 18px 20px;
+      border: 1px solid var(--md-outline);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kpi-label {
+      font-size: 12px; color: var(--md-on-surface-variant); font-weight: 500;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .kpi-label .material-symbols-outlined { font-size: 16px; }
+    .kpi-value { font-size: 32px; font-weight: 700; line-height: 1; }
+    .kpi-value.primary { color: var(--md-primary); }
+    .kpi-value.success { color: var(--md-secondary); }
+    .kpi-value.warning { color: var(--md-warning); }
+    .kpi-value.error   { color: var(--md-error); }
+    .kpi-sub { font-size: 12px; color: var(--md-on-surface-variant); }
+
+    /* ── Guichês grid ────────────────────────────────────────── */
+    .guiches-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .guiche-card {
+      background: #fff; border-radius: 14px;
+      padding: 16px 18px;
+      border: 1px solid var(--md-outline);
+      display: flex; flex-direction: column; gap: 8px;
+      position: relative; overflow: hidden;
+    }
+    .guiche-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px;
+    }
+    .guiche-card.livre  { border-left: 4px solid var(--md-outline); }
+    .guiche-card.ocupado { border-left: 4px solid var(--md-secondary); }
+    .guiche-card.chamando { border-left: 4px solid var(--md-warning); }
+
+    .guiche-nome { font-size: 15px; font-weight: 600; }
+    .guiche-atendente { font-size: 12px; color: var(--md-on-surface-variant); }
+    .guiche-senha-atual {
+      font-size: 22px; font-weight: 700; color: var(--md-primary);
+    }
+    .guiche-status {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px;
+    }
+    .guiche-status.livre     { background: var(--md-surface-variant); color: var(--md-on-surface-variant); }
+    .guiche-status.ocupado   { background: #e6f4ea; color: #1e8e3e; }
+    .guiche-status.chamando  { background: #fef3e2; color: #e67700; }
+    .guiche-status .material-symbols-outlined {
+      font-size: 14px; font-variation-settings: 'FILL' 1;
+    }
+
+    /* ── Serviços table ──────────────────────────────────────── */
+    .servicos-table {
+      width: 100%; border-collapse: collapse;
+      background: #fff; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--md-outline);
+    }
+    .servicos-table th {
+      background: var(--md-surface-variant); font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .8px; color: var(--md-on-surface-variant);
+      padding: 10px 16px; text-align: left;
+    }
+    .servicos-table td { padding: 10px 16px; font-size: 14px; border-top: 1px solid var(--md-outline); }
+    .servicos-table tr:hover td { background: var(--md-surface-variant); }
+    .sv-color-dot {
+      display: inline-block; width: 10px; height: 10px;
+      border-radius: 50%; margin-right: 8px; vertical-align: middle;
+    }
+    .badge-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 28px; height: 22px; border-radius: 11px;
+      font-size: 12px; font-weight: 700; padding: 0 6px;
+    }
+    .badge-count.aguardando { background: #fef3e2; color: #e67700; }
+    .badge-count.atendendo  { background: #e6f4ea; color: #1e8e3e; }
+    .badge-count.finalizados{ background: #e8eaed; color: #5f6368; }
+
+    /* ── Footer ──────────────────────────────────────────────── */
+    .mon-footer {
+      text-align: center; padding: 16px;
+      font-size: 12px; color: var(--md-on-surface-variant);
+    }
+
+    /* ── Loading spinner ─────────────────────────────────────── */
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,.1);
+      border-top-color: var(--md-primary);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #last-update { font-size: 12px; color: var(--md-on-surface-variant); }
+  </style>
+</head>
+<body>
+
+<header class="mon-header">
+  <div class="mon-brand">
+    <span class="material-symbols-outlined">analytics</span>
+    Monitor — <%= e(painelCfg.empresa_nome || 'Sluc') %>
+  </div>
+  <span class="mon-title">Tempo real</span>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span id="last-update"></span>
+    <span class="mon-badge live"><span class="dot"></span>Ao vivo</span>
+  </div>
+</header>
+
+<div class="mon-content">
+
+  <!-- KPIs -->
+  <div class="section-title">
+    <span class="material-symbols-outlined">bar_chart</span>
+    Resumo do dia
+  </div>
+  <div class="kpi-grid" id="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Carregando...</div></div>
+  </div>
+
+  <!-- Guichês -->
+  <div class="section-title">
+    <span class="material-symbols-outlined">desk</span>
+    Guichês
+  </div>
+  <div class="guiches-grid" id="guiches-grid">
+    <div class="kpi-card"><div class="kpi-label">Carregando...</div></div>
+  </div>
+
+  <!-- Serviços -->
+  <div class="section-title">
+    <span class="material-symbols-outlined">category</span>
+    Serviços
+  </div>
+  <div style="border-radius:14px;overflow:hidden;">
+    <table class="servicos-table">
+      <thead>
+        <tr>
+          <th>Serviço</th>
+          <th>Aguardando</th>
+          <th>Atendendo</th>
+          <th>Finalizados hoje</th>
+          <th>Tempo médio</th>
+        </tr>
+      </thead>
+      <tbody id="servicos-tbody">
+        <tr><td colspan="5" style="text-align:center;color:var(--md-on-surface-variant)">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="mon-footer">
+  Sluc Monitor &mdash; Atualiza automaticamente a cada 3 segundos
+</div>
+
+<script>
+  const API = '<%= APP_URL %>/api/monitor';
+
+  function fmt(n) { return n != null ? String(n) : '—'; }
+
+  function renderKpis(kpis) {
+    if (!kpis) return;
+    document.getElementById('kpi-grid').innerHTML = [
+      { label: 'Senhas emitidas', value: fmt(kpis.emitidas),     cls: 'primary',  icon: 'confirmation_number' },
+      { label: 'Aguardando',      value: fmt(kpis.aguardando),    cls: 'warning',  icon: 'hourglass_empty'     },
+      { label: 'Atendidos',       value: fmt(kpis.atendidos),     cls: 'success',  icon: 'check_circle'        },
+      { label: 'Não compareceu',  value: fmt(kpis.nao_comp),      cls: 'error',    icon: 'person_off'          },
+      { label: 'Guichês ativos',  value: fmt(kpis.guiches_ativos),cls: 'primary',  icon: 'desk'                },
+      { label: 'Espera média',    value: (kpis.espera_media || '—'), cls: '', icon: 'schedule'             }
+    ].map(function(k) {
+      return '<div class="kpi-card">' +
+        '<div class="kpi-label"><span class="material-symbols-outlined">' + k.icon + '</span>' + k.label + '</div>' +
+        '<div class="kpi-value ' + k.cls + '">' + k.value + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderGuiches(guiches) {
+    if (!guiches || !guiches.length) {
+      document.getElementById('guiches-grid').innerHTML =
+        '<div class="kpi-card"><div class="kpi-label">Nenhum guichê ativo.</div></div>';
+      return;
+    }
+    document.getElementById('guiches-grid').innerHTML = guiches.map(function(g) {
+      let statusCls, statusIcon, statusLabel;
+      if (g.status === 'chamando') {
+        statusCls = 'chamando'; statusIcon = 'campaign'; statusLabel = 'Chamando';
+      } else if (g.atendente) {
+        statusCls = 'ocupado'; statusIcon = 'person'; statusLabel = 'Ocupado';
+      } else {
+        statusCls = 'livre'; statusIcon = 'check'; statusLabel = 'Livre';
+      }
+      return '<div class="guiche-card ' + statusCls + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:start">' +
+          '<div class="guiche-nome">' + (g.nome || '—') + '</div>' +
+          '<span class="guiche-status ' + statusCls + '">' +
+            '<span class="material-symbols-outlined">' + statusIcon + '</span>' + statusLabel +
+          '</span>' +
+        '</div>' +
+        '<div class="guiche-atendente">' + (g.atendente || 'Sem atendente') + '</div>' +
+        (g.senha_atual ? '<div class="guiche-senha-atual">' + g.senha_atual + '</div>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  function renderServicos(servicos) {
+    if (!servicos || !servicos.length) {
+      document.getElementById('servicos-tbody').innerHTML =
+        '<tr><td colspan="5" style="text-align:center;color:var(--md-on-surface-variant)">Nenhum serviço.</td></tr>';
+      return;
+    }
+    document.getElementById('servicos-tbody').innerHTML = servicos.map(function(sv) {
+      return '<tr>' +
+        '<td><span class="sv-color-dot" style="background:' + (sv.cor || '#ccc') + '"></span>' + (sv.nome || '—') + '</td>' +
+        '<td><span class="badge-count aguardando">' + fmt(sv.aguardando) + '</span></td>' +
+        '<td><span class="badge-count atendendo">'  + fmt(sv.atendendo)  + '</span></td>' +
+        '<td><span class="badge-count finalizados">' + fmt(sv.finalizados) + '</span></td>' +
+        '<td>' + (sv.tempo_medio || '—') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  async function poll() {
+    try {
+      const resp = await fetch(API + '?ts=' + Date.now());
+      const data = await resp.json();
+
+      // Compute KPIs from raw data
+      const svs = data.servicos || [];
+      const gus = data.guiches  || [];
+      const kpis = {
+        emitidas:      svs.reduce(function(a,s){ return a + (parseInt(s.aguardando)||0) + (parseInt(s.chamando)||0) + (parseInt(s.em_atendimento)||0) + (parseInt(s.atendido)||0) + (parseInt(s.nao_compareceu)||0); }, 0),
+        aguardando:    svs.reduce(function(a,s){ return a + (parseInt(s.aguardando)||0); }, 0),
+        atendidos:     svs.reduce(function(a,s){ return a + (parseInt(s.atendido)||0); }, 0),
+        nao_comp:      svs.reduce(function(a,s){ return a + (parseInt(s.nao_compareceu)||0); }, 0),
+        guiches_ativos: gus.filter(function(g){ return g.atendente; }).length
+      };
+
+      // Normalize guiches for renderGuiches (expects status field)
+      const guichesNorm = gus.map(function(g) {
+        return {
+          nome:       'Guichê ' + g.numero + (g.nome ? ' — ' + g.nome : ''),
+          atendente:  g.atendente || null,
+          senha_atual: g.senha_atual || null,
+          status:     g.senha_status === 'chamando' ? 'chamando' : (g.atendente ? 'ocupado' : 'livre')
+        };
+      });
+
+      // Normalize servicos
+      const servicosNorm = svs.map(function(s) {
+        return {
+          cor:        s.cor,
+          nome:       s.nome,
+          aguardando: s.aguardando,
+          atendendo:  s.em_atendimento,
+          finalizados: s.atendido,
+          tempo_medio: '—'
+        };
+      });
+
+      renderKpis(kpis);
+      renderGuiches(guichesNorm);
+      renderServicos(servicosNorm);
+      const now = new Date();
+      document.getElementById('last-update').textContent =
+        'Atualizado ' + String(now.getHours()).padStart(2,'0') + ':' +
+        String(now.getMinutes()).padStart(2,'0') + ':' +
+        String(now.getSeconds()).padStart(2,'0');
+    } catch(e) {
+      document.getElementById('last-update').textContent = 'Erro na atualização';
+    }
+  }
+
+  poll();
+  setInterval(poll, 3000);
+</script>
+</body>
+</html>

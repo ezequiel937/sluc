@@ -1,0 +1,195 @@
+<%
+  var pageTitle = 'Dashboard';
+%>
+<%- include('../layouts/admin-header', { pageTitle, active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">dashboard</span>Dashboard</h1>
+  </div>
+  <div style="display:flex;gap:10px;">
+    <a href="<%= APP_URL %>/painel"   class="btn btn-secondary btn-sm" target="_blank"><span class="material-symbols-outlined">tv</span>Painel TV</a>
+    <a href="<%= APP_URL %>/monitor"  class="btn btn-secondary btn-sm" target="_blank"><span class="material-symbols-outlined">monitor</span>Monitor</a>
+    <button class="btn btn-danger btn-sm" onclick="openModal('modal-reset')"><span class="material-symbols-outlined">restart_alt</span>Resetar Filas</button>
+  </div>
+</div>
+
+<div class="page-body">
+  <!-- KPI Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e8f0fe;"><span class="material-symbols-outlined" style="color:#1a73e8;">confirmation_number</span></div>
+      <div class="stat-value"><%= hoje ? hoje.total : 0 %></div>
+      <div class="stat-label">Senhas emitidas hoje</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e6f4ea;"><span class="material-symbols-outlined" style="color:#137333;">done_all</span></div>
+      <div class="stat-value" style="color:#137333;"><%= hoje ? (hoje.atendido || 0) : 0 %></div>
+      <div class="stat-label">Atendidos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef7e0;"><span class="material-symbols-outlined" style="color:#e67700;">hourglass_empty</span></div>
+      <div class="stat-value" style="color:#e67700;"><%= hoje ? (hoje.aguardando || 0) : 0 %></div>
+      <div class="stat-label">Aguardando</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e8f5e9;"><span class="material-symbols-outlined" style="color:#0f9d58;">support_agent</span></div>
+      <div class="stat-value" style="color:#0f9d58;"><%= hoje ? (hoje.em_atendimento || 0) : 0 %></div>
+      <div class="stat-label">Em atendimento</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fce8e6;"><span class="material-symbols-outlined" style="color:#d93025;">person_off</span></div>
+      <div class="stat-value" style="color:#d93025;"><%= hoje ? (hoje.nao_compareceu || 0) : 0 %></div>
+      <div class="stat-label">Não compareceu</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#f3e8fd;"><span class="material-symbols-outlined" style="color:#9334e6;">timer</span></div>
+      <div class="stat-value" style="font-size:20px;">
+        <% if (hoje && hoje.avg_espera) { var m = Math.floor(hoje.avg_espera/60); var s = Math.floor(hoje.avg_espera%60); %>
+        <%= m %>m<%= s %>s
+        <% } else { %>—<% } %>
+      </div>
+      <div class="stat-label">Tempo médio espera</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <!-- Services today -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="material-symbols-outlined">category</span>Serviços — Hoje</div>
+        <a href="<%= APP_URL %>/admin/servicos" class="btn btn-secondary btn-sm">Gerenciar</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Serviço</th><th>Aguardando</th><th>Atendidos</th></tr></thead>
+          <tbody>
+            <% servicos.forEach(function(sv) { %>
+            <tr>
+              <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:<%= e(sv.cor) %>;margin-right:8px;"></span><%= e(sv.nome) %></td>
+              <td><%= sv.aguardando || 0 %></td>
+              <td><%= sv.atendido   || 0 %></td>
+            </tr>
+            <% }); %>
+            <% if (!servicos.length) { %><tr><td colspan="3" style="text-align:center;color:#aaa;">Sem serviços</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Guichês status -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="material-symbols-outlined">meeting_room</span>Guichês</div>
+        <a href="<%= APP_URL %>/admin/guiches" class="btn btn-secondary btn-sm">Gerenciar</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Posto</th><th>Atendente</th><th>Status</th></tr></thead>
+          <tbody>
+            <% guiches.forEach(function(g) { %>
+            <tr>
+              <td><strong><%= e(g.nome) %></strong></td>
+              <td><%- g.atendente ? e(g.atendente) : '<span style="color:#aaa;">—</span>' %></td>
+              <td>
+                <% if (g.atendente) { %>
+                <span class="badge badge-success">Ativo</span>
+                <% } else { %>
+                <span class="badge badge-neutral">Livre</span>
+                <% } %>
+              </td>
+            </tr>
+            <% }); %>
+            <% if (!guiches.length) { %><tr><td colspan="3" style="text-align:center;color:#aaa;">Sem guichês</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset automático config -->
+  <div class="card" style="margin-top:0;">
+    <div class="card-header">
+      <div class="card-title"><span class="material-symbols-outlined">schedule</span>Reset Automático</div>
+    </div>
+    <form id="form-reset-auto" onsubmit="salvarResetAuto(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-check">
+            <input type="checkbox" id="reset_auto_habilitado" <%= cfg.reset_auto_habilitado === '1' ? 'checked' : '' %>>
+            Habilitar reset automático diário
+          </label>
+        </div>
+        <div class="form-group">
+          <label>Horário do reset</label>
+          <input type="time" class="form-control form-control-sm" id="reset_auto_horario" value="<%= e(cfg.reset_auto_horario || '00:00') %>">
+        </div>
+        <div class="form-group">
+          <label>Serviços</label>
+          <select class="form-control form-control-sm" id="reset_auto_servicos">
+            <option value="todos" <%= cfg.reset_auto_servicos === 'todos' ? 'selected' : '' %>>Todos os serviços</option>
+          </select>
+          <span class="form-hint">Para múltiplos, edite diretamente na configuração de chave-valor.</span>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined">save</span>Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Reset Manual -->
+<div class="modal-overlay" id="modal-reset">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Resetar Filas</span>
+      <button class="modal-close" onclick="closeModal('modal-reset')"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <p style="font-size:14px;color:#5f6368;margin-bottom:16px;">
+      Marcar todas as senhas <strong>aguardando/chamando</strong> como não compareceu e zerar o contador do dia.
+    </p>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label>Serviço (ou deixe em branco para todos)</label>
+      <select class="form-control" id="reset-servico">
+        <option value="">Todos os serviços</option>
+        <% servicos.forEach(function(sv) { %>
+        <option value="<%= sv.id %>"><%= e(sv.nome) %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-reset')">Cancelar</button>
+      <button class="btn btn-danger" onclick="executarReset()"><span class="material-symbols-outlined">restart_alt</span>Confirmar Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+
+  async function executarReset() {
+    const svId = document.getElementById('reset-servico').value;
+    const data = await api('reset_senhas', svId ? { servico_id: svId } : {});
+    if (data.ok) {
+      showToast('Reset realizado: ' + data.afetadas + ' senha(s) afetada(s).', 'success');
+      closeModal('modal-reset');
+      setTimeout(function() { location.reload(); }, 1500);
+    } else {
+      showToast(data.erro || 'Erro ao resetar.', 'error');
+    }
+  }
+
+  async function salvarResetAuto(e) {
+    e.preventDefault();
+    const data = await api('config_salvar', {
+      reset_auto_habilitado: document.getElementById('reset_auto_habilitado').checked ? '1' : '0',
+      reset_auto_horario:    document.getElementById('reset_auto_horario').value,
+      reset_auto_servicos:   document.getElementById('reset_auto_servicos').value
+    });
+    if (data.ok) showToast('Configuração salva!', 'success');
+    else showToast(data.erro || 'Erro.', 'error');
+  }
+</script>
+
+<%- include('../layouts/admin-footer') %>

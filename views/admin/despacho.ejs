@@ -1,0 +1,225 @@
+<%- include('../layouts/admin-header', { pageTitle: 'Despacho', active, csrf, user }) %>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1><span class="material-symbols-outlined" style="font-size:22px;color:var(--primary);font-variation-settings:'FILL' 1;margin-right:6px;">cell_tower</span>Despacho — Controle de Fila</h1>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <span id="status-ao-vivo" style="display:flex;align-items:center;gap:6px;font-size:13px;color:#137333;font-weight:500;">
+      <span class="material-symbols-outlined" style="font-size:16px;font-variation-settings:'FILL' 1;">radio_button_checked</span>Ao vivo
+    </span>
+    <button class="btn btn-primary" id="btn-chamar-proximo" onclick="chamarProximo()">
+      <span class="material-symbols-outlined">campaign</span>Chamar Próximo
+    </button>
+  </div>
+</div>
+
+<div class="page-body">
+
+  <!-- Guichê seletor + KPIs -->
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:16px;margin-bottom:20px;">
+    <div class="card" style="margin-bottom:0;padding:16px 20px;">
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--on-surface-v);margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+        <span class="material-symbols-outlined" style="font-size:16px;">meeting_room</span>Chamar para
+      </div>
+      <select class="form-control" id="guiche-sel" style="height:46px;font-size:15px;font-weight:500;">
+        <option value="">— Selecione um posto —</option>
+        <% guiches.forEach(function(g) { %>
+        <option value="<%= g.id %>"><%= e(g.tipo) %> <%= g.numero %><% if(g.nome) { %> — <%= e(g.nome) %><% } %></option>
+        <% }); %>
+      </select>
+      <span class="form-hint" style="margin-top:6px;display:block;">Selecione o posto antes de chamar.</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;" id="kpi-grid">
+      <div class="stat-card"><div class="stat-icon" style="background:#e8f0fe;"><span class="material-symbols-outlined" style="color:#1a73e8;">confirmation_number</span></div><div class="stat-value" id="kpi-emitidas">—</div><div class="stat-label">Emitidas hoje</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#fef7e0;"><span class="material-symbols-outlined" style="color:#e67700;">hourglass_empty</span></div><div class="stat-value" id="kpi-aguardando" style="color:#e67700;">—</div><div class="stat-label">Aguardando</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#e6f4ea;"><span class="material-symbols-outlined" style="color:#137333;">check_circle</span></div><div class="stat-value" id="kpi-atendidos" style="color:#137333;">—</div><div class="stat-label">Atendidos</div></div>
+      <div class="stat-card"><div class="stat-icon" style="background:#fce8e6;"><span class="material-symbols-outlined" style="color:#d93025;">person_off</span></div><div class="stat-value" id="kpi-ncomp" style="color:#d93025;">—</div><div class="stat-label">Não comp.</div></div>
+    </div>
+  </div>
+
+  <!-- Fila de espera + Guichês -->
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:16px;">
+
+    <!-- Senhas aguardando -->
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header">
+        <div class="card-title"><span class="material-symbols-outlined">queue</span>Senhas Aguardando <span id="badge-total" style="background:var(--primary);color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;margin-left:4px;">0</span></div>
+        <span style="font-size:12px;color:var(--on-surface-v);">Maior peso = chamado primeiro</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:80px;">Senha</th>
+              <th>Serviço</th>
+              <th>Paciente</th>
+              <th style="width:90px;">Prioridade</th>
+              <th style="width:70px;">Espera</th>
+              <th style="width:90px;"></th>
+            </tr>
+          </thead>
+          <tbody id="fila-tbody">
+            <tr><td colspan="6" style="text-align:center;color:var(--on-surface-v);padding:24px;">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Guichês status -->
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div class="card-title"><span class="material-symbols-outlined">meeting_room</span>Guichês</div>
+        </div>
+        <div id="guiches-lista" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="desp-toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#323232;color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;"></div>
+
+<script>
+  window.APP_URL = '<%= APP_URL || "" %>';
+  const CSRF = document.querySelector('meta[name="csrf-token"]').content;
+
+  let toastTmr;
+  function toast(msg, tipo) {
+    const el = document.getElementById('desp-toast');
+    el.textContent = msg;
+    el.style.background = tipo === 'error' ? '#d93025' : tipo === 'success' ? '#137333' : '#323232';
+    el.style.opacity = '1';
+    clearTimeout(toastTmr);
+    toastTmr = setTimeout(function() { el.style.opacity = '0'; }, 3000);
+  }
+
+  function tempoDecorrido(criado_em) {
+    const diff = Math.floor((Date.now() - new Date(criado_em).getTime()) / 1000);
+    if (diff < 60) return diff + 's';
+    if (diff < 3600) return Math.floor(diff/60) + 'min';
+    return Math.floor(diff/3600) + 'h';
+  }
+
+  function getGuiche() {
+    return document.getElementById('guiche-sel').value;
+  }
+
+  async function chamarProximo() {
+    const guiche = getGuiche();
+    if (!guiche) { toast('Selecione um posto antes de chamar.', 'error'); return; }
+    await despachar(null, guiche);
+  }
+
+  async function chamarEspecifico(senhaId) {
+    const guiche = getGuiche();
+    if (!guiche) { toast('Selecione um posto antes de chamar.', 'error'); return; }
+    await despachar(senhaId, guiche);
+  }
+
+  async function despachar(senhaId, guicheId) {
+    try {
+      const body = { action: 'despacho_chamar', guiche_id: guicheId, _csrf: CSRF };
+      if (senhaId) body.senha_id = senhaId;
+      const resp = await fetch(APP_URL + '/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      if (!data.ok) { toast(data.erro || 'Erro ao chamar.', 'error'); return; }
+      const s = data.senha;
+      toast('Chamando ' + s.codigo + ' — ' + s.servico_nome, 'success');
+      await poll();
+    } catch(e) {
+      toast('Erro de comunicação.', 'error');
+    }
+  }
+
+  async function poll() {
+    try {
+      const resp = await fetch(APP_URL + '/api/admin?action=despacho_fila&ts=' + Date.now(), {
+        headers: { 'X-CSRF-Token': CSRF }
+      });
+      const data = await resp.json();
+      if (!data.ok) return;
+
+      // KPIs from monitor
+      const mResp = await fetch(APP_URL + '/api/monitor?ts=' + Date.now());
+      const mData = await mResp.json();
+      if (mData.ok) {
+        const svs = mData.servicos || [];
+        document.getElementById('kpi-emitidas').textContent   = svs.reduce(function(a,s){ return a+(parseInt(s.aguardando)||0)+(parseInt(s.chamando)||0)+(parseInt(s.em_atendimento)||0)+(parseInt(s.atendido)||0)+(parseInt(s.nao_compareceu)||0); },0);
+        document.getElementById('kpi-aguardando').textContent = svs.reduce(function(a,s){ return a+(parseInt(s.aguardando)||0); },0);
+        document.getElementById('kpi-atendidos').textContent  = svs.reduce(function(a,s){ return a+(parseInt(s.atendido)||0); },0);
+        document.getElementById('kpi-ncomp').textContent      = svs.reduce(function(a,s){ return a+(parseInt(s.nao_compareceu)||0); },0);
+
+        // Guichês
+        const gus = mData.guiches || [];
+        document.getElementById('guiches-lista').innerHTML = gus.map(function(g) {
+          const statusCls = g.senha_status === 'chamando' ? '#1a73e8' : g.atendente ? '#137333' : '#9aa0a6';
+          const statusTxt = g.senha_status === 'chamando' ? 'Chamando' : g.atendente ? 'Ocupado' : 'Livre';
+          return '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#f8f9fa;border:1px solid #e8eaed;">' +
+            '<div style="width:8px;height:8px;border-radius:50%;background:' + statusCls + ';flex-shrink:0;"></div>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-size:13px;font-weight:600;color:#202124;">' + (g.nome || ('Guichê ' + g.numero)) + '</div>' +
+              (g.atendente ? '<div style="font-size:11px;color:#5f6368;">' + g.atendente + '</div>' : '<div style="font-size:11px;color:#9aa0a6;">Sem atendente</div>') +
+            '</div>' +
+            '<span style="font-size:11px;font-weight:600;color:' + statusCls + ';">' + statusTxt + '</span>' +
+          '</div>';
+        }).join('') || '<div style="color:var(--on-surface-v);font-size:13px;text-align:center;padding:12px;">Nenhum guichê ativo.</div>';
+      }
+
+      // Fila de senhas
+      const senhas = data.senhas || [];
+      document.getElementById('badge-total').textContent = senhas.length;
+      const tbody = document.getElementById('fila-tbody');
+      if (!senhas.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--on-surface-v);padding:24px;"><span class="material-symbols-outlined" style="font-size:32px;display:block;margin:0 auto 8px;">check_circle</span>Fila vazia</td></tr>';
+        return;
+      }
+      tbody.innerHTML = senhas.map(function(s) {
+        const prioHtml = s.prioridade_nome
+          ? '<span style="display:inline-flex;align-items:center;gap:4px;background:' + (s.prioridade_cor||'#f59e0b') + '20;color:' + (s.prioridade_cor||'#f59e0b') + ';padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">' +
+            '<span class="material-symbols-outlined" style="font-size:12px;font-variation-settings:\'FILL\' 1;">' + (s.prioridade_icone||'priority_high') + '</span>' +
+            s.prioridade_nome + '</span>'
+          : '<span style="color:#aaa;font-size:12px;">Normal</span>';
+        return '<tr>' +
+          '<td><strong style="font-size:16px;color:var(--primary);">' + s.codigo + '</strong></td>' +
+          '<td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + (s.servico_cor||'#ccc') + ';margin-right:6px;"></span>' + s.servico_nome + '</td>' +
+          '<td style="color:var(--on-surface-v);font-size:13px;">' + (s.nome_paciente || '—') + '</td>' +
+          '<td>' + prioHtml + '</td>' +
+          '<td style="color:var(--on-surface-v);font-size:12px;">' + tempoDecorrido(s.criado_em) + '</td>' +
+          '<td><button class="btn btn-sm btn-secondary" onclick="chamarEspecifico(' + s.id + ')" title="Chamar esta senha">' +
+            '<span class="material-symbols-outlined" style="font-size:15px;">campaign</span>Chamar</button></td>' +
+          '</tr>';
+      }).join('');
+    } catch(e) {
+      document.getElementById('status-ao-vivo').innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;color:#d93025;">error</span><span style="color:#d93025;">Erro</span>';
+    }
+  }
+
+  // Socket.io para atualização em tempo real
+  const script = document.createElement('script');
+  script.src = '/socket.io/socket.io.js';
+  script.onload = function() {
+    const socket = io();
+    socket.on('guiche_update', poll);
+    socket.on('nova_chamada',  poll);
+  };
+  document.head.appendChild(script);
+
+  // Persistir seleção de guichê
+  const savedGuiche = localStorage.getItem('despacho_guiche');
+  if (savedGuiche) document.getElementById('guiche-sel').value = savedGuiche;
+  document.getElementById('guiche-sel').addEventListener('change', function() {
+    localStorage.setItem('despacho_guiche', this.value);
+  });
+
+  poll();
+  setInterval(poll, 4000);
+</script>
+
+<%- include('../layouts/admin-footer') %>
